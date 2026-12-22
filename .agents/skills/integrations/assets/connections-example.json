@@ -1,0 +1,8 @@
+{
+  "connections": [
+    {
+      "name": "googleSheets",
+      "url": "https://sheetsmcp.googleapis.com/mcp/v1"
+    }
+  ]
+}

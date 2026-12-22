@@ -11,6 +11,11 @@ field() {
 }
 required() { field "$@" || fail "Проверьте $2 ($3) в $1"; }
 root=''
+connections=""
+if [[ $# == 3 && $1 == --connections ]]; then
+  connections=${2:a}
+  shift 2
+fi
 required_paths=(AGENTS.md STATUS.md acceptance.md spec.json .gitignore)
 if [[ $# == 2 && ( $1 == --spec || $1 == --required ) ]]; then
   spec=${2:a}
@@ -18,7 +23,7 @@ elif [[ $# == 1 && -d $1 ]]; then
   root=${1:A}
   spec=$root/spec.json
 else
-  fail 'Укажите каталог проекта или --spec FILE'
+  fail 'Укажите каталог проекта, --spec FILE или --connections FILE DEST'
 fi
 ensure_file() {
   local file=$1
@@ -153,4 +158,28 @@ elif [[ -s $plan ]]; then
   fail "Лишний план MCP"
 fi
 zsh -f "$here/validate-links.zsh" "$root"
+if [[ -n $connections ]]; then
+  total=$(required "$connections" connections array)
+  typeset -A seen urls
+  for ((i=0; i<total; i++)); do
+    key=connections.$i
+    id=$(required "$connections" "$key.name" string)
+    url=$(required "$connections" "$key.url" string)
+    [[ $id =~ "^[a-zA-Z][a-zA-Z0-9_-]*$" ]] || fail "$key.name: недопустимое имя"
+    [[ -z ${seen[$id]-} ]] || fail "$key.name: повторное подключение $id"
+    trusted=$(field "$registry" "$id" string) || fail "$key.name: неизвестный сервер $id"
+    [[ $url == "$trusted" ]] || fail "$key.url: конфликт URL для $id"
+    [[ -z ${urls[$url]-} ]] || fail "$key.url: адрес уже указан для ${urls[$url]}"
+    seen[$id]=1
+    urls[$url]=$id
+    if [[ -z ${servers[$id]-} ]]; then print -r -- "Вне ТЗ: $id"; fi
+  done
+  for id in ${(ok)servers}; do
+    if [[ -n ${seen[$id]-} ]]; then
+      print -r -- "Найдено в списке: $id"
+    else
+      print -r -- "Отсутствует в списке: $id"
+    fi
+  done
+fi
 print "Структура и декларации проверены. Рабочий доступ и результат требуют отдельной проверки."
