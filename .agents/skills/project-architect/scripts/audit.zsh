@@ -119,6 +119,15 @@ fi
 if [[ -z $root ]]; then print "Структура ТЗ проверена"; exit 0; fi
 names[doctor]=1
 skills=$root/.agents/skills
+# The project reserves .agents for declared skills. Skill resources may have any format.
+for entry in "$root/.agents"/*(ND); do
+  [[ $entry == "$skills" ]] || fail "Лишний файл или каталог внутри .agents: ${entry#$root/}"
+done
+for entry in "$skills"/*(ND); do
+  name=$entry:t
+  [[ -d $entry && ! -L $entry && $name =~ "^[a-z][a-z0-9-]{0,62}$" && -n ${names[$name]-} ]] ||
+    fail "Лишний файл или каталог среди навыков: ${entry#$root/}"
+done
 for name in ${(k)names}; do
   doc=$skills/$name/SKILL.md
   ensure_file "$doc"
@@ -131,10 +140,6 @@ for name in ${(k)names}; do
     END {if (!(ok && desc && content)) exit 1}
   ' "$doc" || fail "Проверьте заголовок и инструкции $doc"
   grep -Fq "(.agents/skills/$name/SKILL.md)" "$root/AGENTS.md" || fail "Нет ссылки на $name"
-done
-for doc in "$skills"/*/SKILL.md(N); do
-  name=$doc:h:t
-  [[ $name =~ '^[a-z][a-z0-9-]{0,62}$' && -n ${names[$name]-} ]] || fail "Неописанный навык $name"
 done
 doctor=$skills/doctor
 if [[ -e $doctor/agents/openai.yaml ]]; then
