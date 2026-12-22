@@ -27,19 +27,41 @@ ensure_file() {
 if [[ -n $root ]]; then
   for rel in AGENTS.md STATUS.md acceptance.md spec.json; do ensure_file "$root/$rel"; done
 fi
+[[ -f $spec && -r $spec ]] || fail "Недоступен файл ТЗ: $spec"
+# plutil принимает только непустой путь ключа. Оборачиваем корневой объект в памяти.
+keys=$({ printf '{"spec":'; cat "$spec"; printf '\n}'; } |
+  /usr/bin/plutil -extract spec raw -expect dictionary - 2>/dev/null) ||
+  fail "spec.json: ожидается объект JSON"
+for prop in "${(@f)keys}"; do
+  case $prop in
+    goal|test|python|skills|template_version|'') ;;
+    *) fail "spec.json: неизвестное поле $prop" ;;
+  esac
+done
+if /usr/bin/plutil -type template_version "$spec" >/dev/null 2>&1; then
+  required "$spec" template_version integer >/dev/null
+fi
 required "$spec" goal string >/dev/null
 required "$spec" test string >/dev/null
 python=$(required "$spec" python bool)
 count=$(required "$spec" skills array)
-(( count > 0 )) || fail "Нет навыков"
+(( count > 0 )) || fail "skills: нужен хотя бы один навык"
 typeset -A names servers
 for ((i=0; i<count; i++)); do
   key=skills.$i
+  props=$(required "$spec" "$key" dictionary)
+  for prop in "${(@f)props}"; do
+    case $prop in
+      name|description|steps|mcp) ;;
+      *) fail "Неизвестное поле $key.$prop" ;;
+    esac
+  done
   name=$(required "$spec" "$key.name" string)
-  [[ $name =~ '^[a-z][a-z0-9-]{0,62}$' && $name != doctor && -z ${names[$name]-} ]] || fail "Недопустимое или повторное имя: $name"
+  [[ $name =~ '^[a-z][a-z0-9-]{0,62}$' && $name != doctor && -z ${names[$name]-} ]] || fail "$key.name: недопустимое или повторное имя $name"
   names[$name]=1
   required_paths+=(".agents/skills/$name/SKILL.md")
-  required "$spec" "$key.description" string >/dev/null
+  desc=$(required "$spec" "$key.description" string)
+  [[ $desc != *$'\n'* && $desc != *$'\r'* ]] || fail "$key.description: нужна одна строка"
   required "$spec" "$key.steps" string >/dev/null
   typeset -A deps
   deps=()
@@ -47,8 +69,8 @@ for ((i=0; i<count; i++)); do
     n=$(required "$spec" "$key.mcp" array)
     for ((j=0; j<n; j++)); do
       id=$(required "$spec" "$key.mcp.$j" string)
-      [[ $id =~ '^[a-zA-Z][a-zA-Z0-9_-]*$' ]] || fail "Недопустимый ключ MCP"
-      url=$(required "$registry" "$id" string)
+      [[ $id =~ '^[a-zA-Z][a-zA-Z0-9_-]*$' ]] || fail "$key.mcp.$j: недопустимый ключ MCP"
+      url=$(field "$registry" "$id" string) || fail "$key.mcp.$j: проверьте ключ $id в реестре MCP"
       [[ $url == https://* ]] || fail "Неверный URL в реестре"
       deps[$id]=$url
       servers[$id]=$url

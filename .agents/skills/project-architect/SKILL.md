@@ -30,17 +30,17 @@ zsh -f .agents/skills/project-architect/scripts/destination.zsh reviews-automati
 
 ## Создание и проверка
 
-Для нового проекта проверь подготовленный JSON до записи. SPEC — путь к спецификации. Из корня онбордера запусти [аудит](scripts/audit.zsh).
+Для нового проекта сохрани согласованный JSON вне папки назначения. SPEC — путь к этому файлу. См. [формат ТЗ](references/spec.md). Для missing и empty запусти из корня онбордера команду ниже. Она проверит снимок ТЗ через [аудит](scripts/audit.zsh) до записи в DEST, затем добавит только стандартные файлы.
 
 ```zsh
-zsh -f .agents/skills/project-architect/scripts/audit.zsh --spec "$SPEC"
+zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"
 ```
 
-Только для missing после проверки пути и ТЗ создай конечный каталог командой mkdir без -p. Первым сохрани spec.json. При конфликте остановись. Не заменяй пользовательские файлы. Подготовь STATUS.md, acceptance.md и .gitignore для секретов, .venv, .codex и результатов. Оформи [правила](assets/AGENTS.md), заменив $goal целью, а $skills относительными Markdown-ссылками на навыки.
+При конфликте остановись. Не заменяй пользовательские файлы. Сверь [правила](assets/AGENTS.md) и исключения .gitignore с задачей. После прерывания можно повторить ту же команду с неизменённым ТЗ.
 
 При наличии встроенного `$skill-creator` используй его для разработки и проверки навыков. Для каждого имени из skills создай .agents/skills/ИМЯ/SKILL.md с однострочными name и description в YAML-заголовке и конкретными действиями по steps. Сверь [стандарт ссылок](references/skill-standards.md). Не инициализируй существующие каталоги повторно.
 
-Создай самостоятельный doctor по [шаблону](assets/doctor/SKILL.md.in). Скопируй [скрипт](assets/doctor/scripts/check.zsh), [справочник по файлам](assets/doctor/references/files.md) и [пример](assets/doctor/examples/retry.md), сохраняя структуру каталогов. Добавь применимые справочники [Python](assets/doctor/references/python.md), [MCP](assets/doctor/references/mcp.md) и [Google Sheets](assets/doctor/references/googleSheets.md). Замени $checks прямыми ссылками на добавленные справочники или пустой строкой. Не копируй сам файл .in. Подключения оформляй по [integrations](../integrations/SKILL.md).
+Проверь собранный скриптом doctor по [шаблону](assets/doctor/SKILL.md.in). Проверь [скрипт](assets/doctor/scripts/check.zsh), [справочник по файлам](assets/doctor/references/files.md) и [пример](assets/doctor/examples/retry.md). Проверь применимые справочники [Python](assets/doctor/references/python.md), [MCP](assets/doctor/references/mcp.md) и [Google Sheets](assets/doctor/references/googleSheets.md). Вместо $checks должны быть прямые ссылки на добавленные справочники или пустая строка. Не копируй сам файл .in. Подключения оформляй по [integrations](../integrations/SKILL.md).
 
 Из корня онбордера проверь проект. Аудит включает [проверку ссылок](scripts/validate-links.zsh). После исправлений повтори проверку. Для старого проекта зафиксируй различия без автоматической перезаписи.
 

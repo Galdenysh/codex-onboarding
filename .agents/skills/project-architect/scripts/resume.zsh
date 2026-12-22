@@ -3,8 +3,43 @@
 set -eu
 here=${0:A:h}
 assets=$here:h/assets
-[[ $# == 1 ]] || { print -u2 "Укажите абсолютный путь проекта"; exit 2; }
+tmp=''
+snapshot=''
+cleanup() {
+  if [[ -n $tmp ]]; then unlink "$tmp"; fi
+  if [[ -n $snapshot ]]; then unlink "$snapshot"; fi
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
+if [[ $# == 3 && $1 == --new ]]; then
+  [[ -f $2 && -r $2 ]] || { print -u2 "Недоступно ТЗ: $2"; exit 2; }
+  snapshot=$(mktemp)
+  cat < "$2" > "$snapshot"
+  zsh -f "$here/audit.zsh" --spec "$snapshot" || exit 2
+  shift 2
+elif [[ $# != 1 ]]; then
+  print -u2 "Использование: resume.zsh [--new SPEC] DEST"
+  exit 2
+fi
 state=$(zsh -f "$here/inspect-project.zsh" "$1") || exit 2
+if [[ -n $snapshot ]]; then
+  case "$state" in
+    missing|empty)
+      if [[ $state == missing ]]; then mkdir "${1:a}"; fi
+      root=${1:A}
+      tmp=$(mktemp "$root/.resume.XXXXXXXX")
+      cat "$snapshot" > "$tmp"
+      ln "$tmp" "$root/spec.json"
+      unlink "$tmp"
+      tmp=''
+      state=$(zsh -f "$here/inspect-project.zsh" "$1") || exit 2 ;;
+    *)
+      cmp -s "$snapshot" "$1/spec.json" ||
+        { print -u2 "spec.json отличается. Сначала согласуйте изменения."; exit 2; } ;;
+  esac
+fi
 case "$state" in
   structured) print "Каркас уже прошёл аудит. Перейдите к функциональной проверке."; exit 0 ;;
   partial$'\n'*) ;;
@@ -45,8 +80,6 @@ render() {
     .agents/skills/doctor/*) cat "$assets/${1#.agents/skills/}" ;;
   esac
 }
-tmp=''
-trap 'if [[ -n $tmp ]]; then unlink "$tmp"; fi' EXIT
 for rel in "${(@f)state}"; do
   case $rel in
     AGENTS.md|acceptance.md|STATUS.md|.gitignore|.agents/skills/doctor/*) ;;
