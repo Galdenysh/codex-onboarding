@@ -41,7 +41,8 @@ if (( local_mode )); then
   allowed=("${(@f)required}" run.zsh)
   pending=$(git ls-files --others --exclude-standard)
   for rel in "${(@f)pending}"; do
-    (( ${allowed[(Ie)$rel]} )) || fail "Проверьте файл вне списка проекта: $rel"
+    (( ${allowed[(Ie)$rel]} )) ||
+      fail "Проверьте файл вне списка проекта: $rel. Если владелец просит исключить этот файл из истории, сохраните его на месте, добавьте точный путь в .gitignore и повторите завершение."
   done
   git add -- "${allowed[@]}"
 fi
