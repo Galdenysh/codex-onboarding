@@ -7,6 +7,12 @@ if [[ ${1:-} == --prepare-history ]]; then
   prepare=1
   shift
 fi
+checks=''
+if [[ ${1:-} == --record-checks ]]; then
+  [[ -n ${2:-} ]] || fail 'Укажите файл проверок.'
+  checks=$2
+  shift 2
+fi
 (( $# >= 1 )) && [[ -d $1 ]] || fail 'Укажите каталог проекта и фактические относительные пути результатов.'
 root=${1:A}
 shift
@@ -17,7 +23,7 @@ fi
 
 failed=0
 initial='Восстановление начато. Проверьте структуру и выполните приёмку.'
-if [[ $(<"$root/STATUS.md") == "$initial" ]] || ! grep -q '[^[:space:]]' "$root/STATUS.md"; then
+if [[ -z $checks ]] && { [[ $(<"$root/STATUS.md") == "$initial" ]] || ! grep -q '[^[:space:]]' "$root/STATUS.md"; }; then
   print -ru2 -- 'STATUS.md: запишите выполненные проверки, их результаты и оставшиеся ограничения.'
   failed=1
 fi
@@ -44,4 +50,7 @@ for rel in "$@"; do
   fi
 done
 (( failed == 0 )) || exit 1
+if [[ -n $checks ]]; then
+  zsh -f "$here/../../onboarding/scripts/record-checks.zsh" "$root" "$checks"
+fi
 print 'Проверены структура, запись о приёмке и указанные пути результатов.'

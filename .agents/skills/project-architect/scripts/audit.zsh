@@ -134,10 +134,19 @@ for name in ${(k)names}; do
   /usr/bin/awk -v name="$name" '
     NR==1 {if ($0!="---") exit 1; next}
     !body && /^---$/ {body=1; next}
-    !body && $1=="name:" && $2==name {ok=1}
-    !body && /^description:[[:space:]]+[^[:space:]]/ {desc=1}
+    !body && /^name:/ {names++; if (NF==2 && $2==name) ok=1; next}
+    !body && /^description:/ {
+      descriptions++
+      if ($0 !~ /^description:[[:space:]]+[^[:space:]]/) next
+      sub(/^description:[[:space:]]+/, "")
+      sub(/[[:space:]]+$/, "")
+      if (/^"([^"\\]|\\["\\])+"$/ || /^\047([^\047]|\047\047)+\047$/) desc=1
+      else if (!/^[!&*{}[\],#|>@`"%\047]/ && !/^[-?:]([[:space:]]|$)/ &&
+               !/:([[:space:]]|$)/ && !/[[:space:]]#/ && tolower($0) !~ /^(null|true|false|~)$/) desc=1
+      next
+    }
     body && NF {content=1}
-    END {if (!(ok && desc && content)) exit 1}
+    END {if (!(names==1 && descriptions==1 && ok && desc && content)) exit 1}
   ' "$doc" || fail "Проверьте заголовок и инструкции $doc"
   grep -Fq "(.agents/skills/$name/SKILL.md)" "$root/AGENTS.md" || fail "Нет ссылки на $name"
 done

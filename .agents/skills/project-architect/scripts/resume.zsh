@@ -27,7 +27,11 @@ state=$(zsh -f "$here/inspect-project.zsh" "$1") || exit 2
 if [[ -n $snapshot ]]; then
   case "$state" in
     missing|empty)
-      if [[ $state == missing ]]; then mkdir "${1:a}"; fi
+      if [[ $state == missing ]]; then
+        mkdir -p -- "${1:a:h}"
+        zsh -f "$here/destination.zsh" --check "$1" >/dev/null
+        mkdir -- "${1:a}"
+      fi
       root=${1:A}
       tmp=$(mktemp "$root/.resume.XXXXXXXX")
       cat "$snapshot" > "$tmp"
@@ -50,11 +54,7 @@ spec=$root/spec.json
 required=$(zsh -f "$here/audit.zsh" --required "$spec")
 source "$here/render-standard.zsh"
 for rel in "${(@f)state}"; do
-  case $rel in
-    AGENTS.md|acceptance.md|STATUS.md|.gitignore|.agents/skills/doctor/*) ;;
-    partial) continue ;;
-    *) print -r -- "Подготовьте по ТЗ: $rel"; continue ;;
-  esac
+  [[ $rel != partial ]] || continue
   file=$root/$rel
   if ! mkdir -p "$file:h"; then
     print -ru2 -- "blocked: не удалось создать каталог $file:h для $rel."
@@ -64,6 +64,10 @@ for rel in "${(@f)state}"; do
     exit 2
   fi
   [[ ${file:h:A} == "$file:h" && ! -e $file && ! -L $file ]] || exit 2
+  case $rel in
+    AGENTS.md|acceptance.md|STATUS.md|.gitignore|.agents/skills/doctor/*) ;;
+    *) print -r -- "Создайте файл по ТЗ: $file"; continue ;;
+  esac
   tmp=$(mktemp "$file:h/.resume.XXXXXXXX")
   render "$rel" > "$tmp"
   [[ -s $tmp ]] || exit 2

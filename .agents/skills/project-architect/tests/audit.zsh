@@ -30,6 +30,10 @@ description: D
 ---
 S' > "$skills/local/SKILL.md"
 audit "$root"
+sed -i '' 's/description: D/description: Задача: отчёт/' "$skills/local/SKILL.md"
+reject "$root"
+sed -i '' 's/description: Задача: отчёт/description: "Задача: отчёт"/' "$skills/local/SKILL.md"
+audit "$root"
 [[ $(zsh -f scripts/inspect-project.zsh "$root") == structured ]]
 mkdir "$root/.agents/Результаты"
 echo "Синтетический отчёт" > "$root/.agents/Результаты/отчёт.tsv"
@@ -81,6 +85,19 @@ audit "$root"
 sed -i '' 's/false/true/' "$root/mcp-plan.toml"
 reject "$root"
 sed -i '' 's/true/false/' "$root/mcp-plan.toml"
+(
+  git -C "$root" init -q
+  git -C "$root" config user.name Test
+  git -C "$root" config user.email test@example.invalid
+  echo 'report.tsv' >> "$root/.gitignore"
+  echo 'Результаты/' >> "$root/.gitignore"
+  git -C "$root" add -- .agents .gitignore AGENTS.md spec.json STATUS.md acceptance.md mcp-plan.toml
+  finish_mcp() { zsh -f ../onboarding/scripts/finish.zsh "$root" "$tmp/checks.md" --skills-only output report.tsv Результаты; }
+  echo 'MCP googleSheets confirmed confirmed confirmed unchecked' > "$tmp/checks.md"
+  if finish_mcp; then exit 1; fi
+  echo 'MCP googleSheets confirmed confirmed confirmed confirmed' > "$tmp/checks.md"
+  finish_mcp
+)
 connections=$tmp/connections.json
 cp ../integrations/assets/connections-example.json "$connections"
 audit --connections "$connections" "$root" | grep -q "Найдено в списке: googleSheets"

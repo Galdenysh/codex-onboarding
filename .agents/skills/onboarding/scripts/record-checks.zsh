@@ -10,6 +10,5 @@ status_file=$root/STATUS.md
 [[ -f $status_file && ! -L $status_file && ! $2 -ef $status_file ]] || exit 2
 {
   printf '\n## Проверки от %s\n\n' "$(date +%F)"
-  cat -- "$2"
-  printf '\n'
+  printf "%s\n" "$(<"$2")"
 } >> "$status_file"

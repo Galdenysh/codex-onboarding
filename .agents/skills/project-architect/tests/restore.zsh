@@ -27,7 +27,8 @@ mv "$doc/scripts/check.zsh" "$tmp/original"
 restore
 cmp "$doc/scripts/check.zsh" "$tmp/original"
 grep -q 'Строка владельца' "$p/AGENTS.md"
-[[ ! -e $p/.agents/skills/read-reviews ]]
+[[ -d $p/.agents/skills/read-reviews && ! -e $p/.agents/skills/read-reviews/SKILL.md ]]
+[[ -d $p/.agents/skills/read-reviews/agents ]]
 [[ -z $(find "$p" -name '.resume.*') ]]
 echo OK
 

@@ -5,9 +5,14 @@ here=${0:A:h}
 stop() { print -ru2 -- "$1"; exit 2; }
 [[ $# == 1 && $1 == /* && /$1/ != */../* && /$1/ != */./* ]] || stop "blocked: нужен абсолютный путь без . и .."
 dest=${1:a}
+next_new() {
+  print -ru2 -- "Проверка пути пройдена. Создайте временный SPEC вне проекта и выполните:"
+  printf 'zsh -f %q --new "$SPEC" %q\n' "$here/resume.zsh" "$dest" >&2
+}
 [[ ! -L $dest ]] || stop "blocked: каталог назначения является ссылкой"
 if [[ ! -e $dest ]]; then
   zsh -f "$here/destination.zsh" --check "$dest" >/dev/null || stop "blocked: путь недоступен"
+  next_new
   print missing
   exit 0
 fi
@@ -22,7 +27,7 @@ while [[ $parent != / ]]; do
   parent=$parent:h
 done
 entries=("$dest"/*(ND))
-if (( ! ${#entries} )); then print empty; exit 0; fi
+if (( ! ${#entries} )); then next_new; print empty; exit 0; fi
 spec=$dest/spec.json
 [[ ! -L $spec ]] || stop "blocked: spec.json является ссылкой"
 [[ -e $spec ]] || stop "foreign: нет spec.json, проверьте принадлежность папки"
@@ -48,7 +53,15 @@ if [[ -e $dest/.git ]]; then
   changes=$(git --no-optional-locks -C "$dest" -c core.fsmonitor=false status --porcelain --untracked-files=normal) || stop "review: Git недоступен"
   if [[ -n $changes ]]; then
     print -r -- "$changes" >&2
-    stop "modified: сначала сверьте изменения, включая намеренные удаления"
+    # При первой настройке нет базы сравнения. Добавляем только недостающее.
+    tracked=$(git -C "$dest" ls-files --stage) || stop "review: индекс Git недоступен"
+    refs=$(git -C "$dest" for-each-ref --count=1) || stop "review: история Git недоступна"
+    if [[ -n $tracked || -n $refs || ! -s $dest/AGENTS.md || ! -s $dest/.gitignore ]] ||
+       ! git -C "$dest" symbolic-ref -q HEAD >/dev/null ||
+       git -C "$dest" rev-parse --verify -q HEAD >/dev/null; then
+      stop "modified: сначала сверьте изменения, включая намеренные удаления"
+    fi
+    print -u2 "Первое сохранение ещё не выполнено. Сохраните все имеющиеся файлы и сверьте их перед добавлением в индекс."
   fi
 else
   print -u2 "Нет базы сравнения Git. Сохраните все существующие файлы."
