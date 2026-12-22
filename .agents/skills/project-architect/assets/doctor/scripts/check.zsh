@@ -1,0 +1,15 @@
+#!/bin/zsh -f
+set -eu
+cd "${0:A:h:h:h:h:h}"
+result=0
+for file in AGENTS.md spec.json acceptance.md STATUS.md; do
+  if [[ ! -f $file || ! -r $file || ! -s $file ]]; then
+    print -ru2 -- "Проверьте наличие, содержимое и права чтения $file"
+    result=1
+  fi
+done
+if [[ -f STATUS.md && ! -w STATUS.md ]]; then
+  print -ru2 -- "Нет доступа на запись в STATUS.md"
+  result=1
+fi
+exit "$result"

@@ -1,0 +1,4 @@
+/spec.json
+.env*
+__pycache__/
+/projects/

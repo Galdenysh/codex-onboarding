@@ -1,0 +1,2 @@
+- Для Python проверь архитектуру Mac, PATH, brew --prefix, brew list --versions uv и происхождение uv. При ошибке Homebrew проверь brew doctor и xcode-select -p. При отсутствии Homebrew используй https://brew.sh. Не дублируй установку.
+- При подтверждённом отсутствии uv используй brew install uv. Проверь uv python find --managed-python --no-python-downloads 3.13. При необходимости используй uv python install 3.13. При наличии pyproject.toml и uv.lock восстанови окружение через uv sync --locked --managed-python.

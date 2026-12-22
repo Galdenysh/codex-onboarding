@@ -1,0 +1,1 @@
+При [brew_error] и сообщении lock denied проверь доступ к указанному пути и ограничения среды запуска. Повтори brew list --formula с разрешённым доступом, затем zsh -f .agents/skills/environment/scripts/check.zsh. Ошибка чтения списка не подтверждает отсутствие uv.

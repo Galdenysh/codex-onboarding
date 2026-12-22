@@ -1,0 +1,122 @@
+#!/bin/zsh -f
+set -eu
+here=${0:A:h}
+registry=$here/../../integrations/assets/registry.json
+fail() { print -ru2 -- "$1"; exit 1; }
+field() {
+  local value
+  value=$(/usr/bin/plutil -extract "$2" raw -expect "$3" "$1" 2>/dev/null) || return 1
+  [[ -n ${value//[[:space:]]/} ]] || return 1
+  print -r -- "$value"
+}
+required() { field "$@" || fail "Проверьте $2 ($3) в $1"; }
+root=''
+if [[ $# == 2 && $1 == --spec ]]; then
+  spec=${2:a}
+elif [[ $# == 1 && -d $1 ]]; then
+  root=${1:A}
+  spec=$root/spec.json
+else
+  fail 'Укажите каталог проекта или --spec FILE'
+fi
+ensure_file() {
+  local file=$1
+  [[ -f $file && -s $file && ${file:A} == "$root"/* ]] || fail "Недоступен файл проекта: $file"
+}
+if [[ -n $root ]]; then
+  for rel in AGENTS.md STATUS.md acceptance.md spec.json; do ensure_file "$root/$rel"; done
+fi
+required "$spec" goal string >/dev/null
+required "$spec" test string >/dev/null
+python=$(required "$spec" python bool)
+count=$(required "$spec" skills array)
+(( count > 0 )) || fail "Нет навыков"
+typeset -A names servers
+for ((i=0; i<count; i++)); do
+  key=skills.$i
+  name=$(required "$spec" "$key.name" string)
+  [[ $name =~ '^[a-z][a-z0-9-]{0,62}$' && $name != doctor && -z ${names[$name]-} ]] || fail "Недопустимое или повторное имя: $name"
+  names[$name]=1
+  required "$spec" "$key.description" string >/dev/null
+  required "$spec" "$key.steps" string >/dev/null
+  typeset -A deps
+  deps=()
+  if /usr/bin/plutil -type "$key.mcp" "$spec" >/dev/null 2>&1; then
+    n=$(required "$spec" "$key.mcp" array)
+    for ((j=0; j<n; j++)); do
+      id=$(required "$spec" "$key.mcp.$j" string)
+      [[ $id =~ '^[a-zA-Z][a-zA-Z0-9_-]*$' ]] || fail "Недопустимый ключ MCP"
+      url=$(required "$registry" "$id" string)
+      [[ $url == https://* ]] || fail "Неверный URL в реестре"
+      deps[$id]=$url
+      servers[$id]=$url
+    done
+  fi
+  [[ -n $root ]] || continue
+  declaration=$root/.agents/skills/$name/agents/openai.yaml
+  if (( ${#deps} == 0 )); then
+    if [[ -e $declaration ]]; then
+      ensure_file "$declaration"
+      /usr/bin/plutil -lint "$declaration" >/dev/null || fail "Ожидается JSON в $declaration"
+      if /usr/bin/plutil -type dependencies.tools "$declaration" >/dev/null 2>&1; then
+        fail "Неожиданные зависимости $name"
+      fi
+    fi
+    continue
+  fi
+  ensure_file "$declaration"
+  n=$(required "$declaration" dependencies.tools array)
+  (( n == ${#deps} )) || fail "Число зависимостей $name"
+  for ((j=0; j<n; j++)); do
+    tool=dependencies.tools.$j
+    id=$(required "$declaration" "$tool.value" string)
+    [[ $id =~ '^[a-zA-Z][a-zA-Z0-9_-]*$' && -n ${deps[$id]-} ]] || fail "Лишний MCP $name"
+    [[ $(required "$declaration" "$tool.type" string) == mcp &&
+       $(required "$declaration" "$tool.transport" string) == streamable_http &&
+       $(required "$declaration" "$tool.url" string) == ${deps[$id]} ]] || fail "Несовпадение MCP $name"
+    unset "deps[$id]"
+  done
+done
+if [[ -z $root ]]; then print "Структура ТЗ проверена"; exit 0; fi
+names[doctor]=1
+skills=$root/.agents/skills
+for name in ${(k)names}; do
+  doc=$skills/$name/SKILL.md
+  ensure_file "$doc"
+  /usr/bin/awk -v name="$name" '
+    NR==1 {if ($0!="---") exit 1; next}
+    !body && /^---$/ {body=1; next}
+    !body && $1=="name:" && $2==name {ok=1}
+    !body && /^description:[[:space:]]+[^[:space:]]/ {desc=1}
+    body && NF {content=1}
+    END {if (!(ok && desc && content)) exit 1}
+  ' "$doc" || fail "Проверьте заголовок и инструкции $doc"
+  grep -Fq "(.agents/skills/$name/SKILL.md)" "$root/AGENTS.md" || fail "Нет ссылки на $name"
+done
+for doc in "$skills"/*/SKILL.md(N); do
+  name=$doc:h:t
+  [[ $name =~ '^[a-z][a-z0-9-]{0,62}$' && -n ${names[$name]-} ]] || fail "Неописанный навык $name"
+done
+doctor=$skills/doctor
+if [[ -e $doctor/agents/openai.yaml ]]; then
+  ensure_file "$doctor/agents/openai.yaml"
+  /usr/bin/plutil -lint "$doctor/agents/openai.yaml" >/dev/null || fail "Ожидается JSON для метаданных doctor"
+  if /usr/bin/plutil -type dependencies.tools "$doctor/agents/openai.yaml" >/dev/null 2>&1; then fail "Неожиданные зависимости doctor"; fi
+fi
+for rel in scripts/check.zsh references/files.md examples/retry.md; do ensure_file "$doctor/$rel"; done
+if [[ $python == true ]]; then ensure_file "$doctor/references/python.md"; fi
+if [[ -n ${servers[googleSheets]-} ]]; then ensure_file "$doctor/references/googleSheets.md"; fi
+plan=$root/mcp-plan.toml
+if (( ${#servers} )); then
+  ensure_file "$doctor/references/mcp.md"
+  ensure_file "$plan"
+  expected=''
+  for id in ${(ok)servers}; do
+    expected+="[mcp_servers.$id]"$'\n'"url = \"${servers[$id]}\""$'\n'"enabled = false"$'\n'
+  done
+  [[ $(awk 'NF' "$plan") == ${expected%$'\n'} ]] || fail "Проверьте адреса и отключённые секции плана MCP"
+elif [[ -s $plan ]]; then
+  fail "Лишний план MCP"
+fi
+zsh -f "$here/validate-links.zsh" "$root"
+print "Структура и декларации проверены. Рабочий доступ и результат требуют отдельной проверки."

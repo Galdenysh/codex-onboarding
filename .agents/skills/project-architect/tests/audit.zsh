@@ -1,0 +1,53 @@
+#!/bin/zsh -f
+set -eu
+cd "${0:A:h:h}"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+root=$tmp/'Проект'
+skills=$root/.agents/skills
+mkdir -p "$skills/local"
+audit() { zsh -f scripts/audit.zsh "$@"; }
+reject() { if audit "$@" >"$tmp/log" 2>&1; then print "Ошибка не обнаружена: $*"; exit 1; fi; }
+audit --spec ../onboarding/examples/reviews.json
+spec=$root/spec.json
+echo '{"goal":"G","test":"T","python":false,"skills":[{"name":"local","description":"D","steps":"S"}]}' > "$spec"
+audit --spec "$spec"
+for name in doctor ../escape; do
+  sed "s|local|$name|" "$spec" > "$tmp/bad"
+  reject --spec "$tmp/bad"
+done
+cp -R assets/doctor "$skills/"
+doc=$skills/doctor
+sed '/^\$checks$/d' "$doc/SKILL.md.in" > "$doc/SKILL.md"
+mv "$doc/references/"{googleSheets,mcp,python}.md "$tmp/"
+sed 's/\$goal/G/;s|\$skills|[local](.agents/skills/local/SKILL.md)|' assets/AGENTS.md > "$root/AGENTS.md"
+echo T > "$root/acceptance.md"
+echo partial > "$root/STATUS.md"
+echo '---
+name: local
+description: D
+---
+S' > "$skills/local/SKILL.md"
+audit "$root"
+echo 'Правка пользователя' >> "$root/AGENTS.md"
+audit "$root"
+grep -q 'Правка пользователя' "$root/AGENTS.md"
+sed -i '' 's/"steps"/"mcp":["unknown"],"steps"/' "$spec"
+reject --spec "$spec"
+sed -i '' 's/"unknown"/"googleSheets","googleSheets"/' "$spec"
+reject "$root"
+mv "$tmp/"{googleSheets,mcp}.md "$doc/references/"
+echo '[mcp](references/mcp.md) [googleSheets](references/googleSheets.md)' >> "$doc/SKILL.md"
+mkdir "$skills/local/agents"
+declaration=$skills/local/agents/openai.yaml
+echo '{"dependencies":{"tools":[{"type":"mcp","value":"googleSheets","transport":"streamable_http","url":"https://sheetsmcp.googleapis.com/mcp/v1"}]}}' > "$declaration"
+echo '[mcp_servers.googleSheets]
+url = "https://sheetsmcp.googleapis.com/mcp/v1"
+enabled = false' > "$root/mcp-plan.toml"
+audit "$root"
+sed -i '' 's/false/true/' "$root/mcp-plan.toml"
+reject "$root"
+sed -i '' 's/true/false/' "$root/mcp-plan.toml"
+sed -i '' 's/googleapis.com/invalid.example/' "$declaration"
+reject "$root"
+print OK
