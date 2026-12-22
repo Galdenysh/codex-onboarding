@@ -31,7 +31,7 @@ zsh -f .agents/skills/project-architect/scripts/inspect-project.zsh "$DEST"
 (
   set -e
   cd -- "$DEST"
-  [[ -f pyproject.toml ]] || uv init --bare --no-vcs --no-workspace --python 3.13
+  [[ -f pyproject.toml ]] || uv init --bare --vcs none --no-workspace --managed-python --python 3.13
   if [[ -n ${PACKAGE:-} ]]; then uv add --managed-python "$PACKAGE"; fi
   [[ -f uv.lock ]] || uv lock --managed-python
   uv sync --locked --managed-python --python 3.13

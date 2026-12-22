@@ -40,7 +40,11 @@ case "$*" in
    if [[ -e broken ]]; then print -u2 "lock denied"; exit 1; fi
    print libuv
    if [[ -e bin/uv ]]; then print uv; fi ;;
- 'install uv') print brew >>actions; ln -s "$T/Cellar/uv/1/uv" bin/uv ;;
+ 'install uv')
+   print brew >>attempts
+   [[ ! -e fail_brew_install ]] || exit 1
+   ln -s "$T/Cellar/uv/1/uv" bin/uv
+   print brew >>actions ;;
  *) exit 99 ;;
 esac
 SH
@@ -65,7 +69,11 @@ case "$*" in
  'python list 3.13 --only-installed --managed-python --no-python-downloads')
     if [[ -e python_broken ]]; then exit 1; fi
     if [[ -e ready ]]; then print cpython-3.13; fi ;;
- 'python install 3.13') print python >> actions; touch ready ;;
+ 'python install 3.13')
+    print python >>attempts
+    [[ ! -e fail_python_install ]] || exit 1
+    touch ready
+    print python >>actions ;;
  'python find --managed-python --no-python-downloads --no-project 3.13') print "$T/bin/mock-python" ;;
  *) exit 99 ;;
 esac
@@ -73,6 +81,14 @@ SH
 echo '#!/bin/zsh
 [[ $1 == -I && $2 == -c ]]' > bin/mock-python
 chmod +x Cellar/uv/1/uv bin/mock-python
+touch fail_brew_install
+expect_result uv_install zsh -f "$base/environment/scripts/install.zsh"
+[[ $(<attempts) == brew && ! -s actions && ! -e bin/uv ]]
+rm fail_brew_install
+touch fail_python_install
+expect_result python_install zsh -f "$base/environment/scripts/install.zsh"
+[[ $(<attempts) == $'brew\nbrew\npython' && $(<actions) == brew && -L bin/uv && ! -e ready ]]
+rm fail_python_install
 expect_result ok zsh -f "$base/environment/scripts/install.zsh"
 expect_result ok zsh -f "$base/environment/scripts/install.zsh"
 expect_result ok zsh -f "$base/environment/scripts/check.zsh"
@@ -82,4 +98,5 @@ expect_result python_missing zsh -f "$base/environment/scripts/check.zsh"
 touch python_broken
 expect_result python_error zsh -f "$base/environment/scripts/install.zsh"
 [[ $(<actions) == $'brew\npython' ]]
+[[ $(<attempts) == $'brew\nbrew\npython\npython' ]]
 print "Установка каждого компонента выполнена ровно один раз"
