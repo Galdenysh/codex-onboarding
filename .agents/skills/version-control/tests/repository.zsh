@@ -14,7 +14,12 @@ if git -C "$project" rev-parse --show-toplevel >/dev/null 2>&1; then
   print -ru2 "Тестовой папкой уже управляет Git"
   exit 1
 fi
-git init -q "$project"
+prepare=${0:A:h:h}/scripts/prepare-repository.zsh
+touch "$nested"/{spec.json,AGENTS.md} "$project"/{spec.json,AGENTS.md}
+if zsh -f "$prepare" "$nested"; then exit 1; fi
+[[ ! -e $nested/.git ]]
+zsh -f "$prepare" "$project"
+zsh -f "$prepare" "$project"
 [[ $(git -C "$project" rev-parse --show-toplevel) == "$project" ]]
 
 cd "$project"
@@ -30,6 +35,8 @@ git add -- .gitignore AGENTS.md uv.lock
 [[ $(git diff --cached --name-only) == $'.gitignore\nAGENTS.md\nuv.lock' ]]
 git -c user.name='Onboarding Test' -c user.email='test@example.invalid' commit -qm 'Test checkpoint'
 saved=$(git rev-parse HEAD)
+zsh -f "$prepare" "$project"
+[[ $(git rev-parse HEAD) == "$saved" ]]
 # Ignore rules do not protect paths that were tracked earlier.
 printf 'old input\n' > input/legacy.txt
 git add -f -- input/legacy.txt

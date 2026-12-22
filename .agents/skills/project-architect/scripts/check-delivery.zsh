@@ -9,7 +9,7 @@ zsh -f "$here/audit.zsh" "$root" || exit 1
 
 failed=0
 initial='Восстановление начато. Проверьте структуру и выполните приёмку.'
-if grep -Fxq -- "$initial" "$root/STATUS.md" || ! grep -q '[^[:space:]]' "$root/STATUS.md"; then
+if [[ $(<"$root/STATUS.md") == "$initial" ]] || ! grep -q '[^[:space:]]' "$root/STATUS.md"; then
   print -ru2 -- 'STATUS.md: запишите выполненные проверки, их результаты и оставшиеся ограничения.'
   failed=1
 fi

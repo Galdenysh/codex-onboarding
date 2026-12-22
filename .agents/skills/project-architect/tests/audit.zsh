@@ -43,7 +43,7 @@ rmdir "$skills/unknown"
 mkdir "$skills/local/assets"
 echo "Синтетический шаблон" > "$skills/local/assets/template.tsv"
 audit "$root"
-git init -q "$root"
+zsh -f ../version-control/scripts/prepare-repository.zsh "$root"
 mkdir "$root/output"
 echo report > "$root/output/report.tsv"
 echo report > "$root/report.tsv"
@@ -52,7 +52,9 @@ delivery() { zsh -f scripts/check-delivery.zsh "$root" "$@"; }
 if delivery report.tsv > "$tmp/delivery" 2>&1; then exit 1; fi
 grep -Fq "STATUS.md:" "$tmp/delivery"
 grep -Fq "Результат не исключён из Git: report.tsv" "$tmp/delivery"
-echo "Сверены отчёт и входные файлы." > "$root/STATUS.md"
+echo "Сверены отчёт и входные файлы." > "$tmp/checks.md"
+zsh -f ../onboarding/scripts/record-checks.zsh "$root" "$tmp/checks.md"
+grep -Fq "Сверены отчёт и входные файлы." "$root/STATUS.md"
 delivery output
 git -C "$root" add -f -- output/report.tsv
 if delivery output > "$tmp/delivery" 2>&1; then exit 1; fi
