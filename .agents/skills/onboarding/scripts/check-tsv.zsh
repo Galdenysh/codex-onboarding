@@ -17,7 +17,7 @@ fi
       exit 1
     }
     if (NR - 1 != rows) {
-      printf "Строк данных %d, ожидалось %d.\n", NR - 1, rows > "/dev/stderr"
+      printf "Строк данных %d, ожидалось %d. Заголовок в ROWS не входит. Сверьте число записей с входом и повторите проверку.\n", NR - 1, rows > "/dev/stderr"
       invalid = 1
     }
     if (invalid) exit 1

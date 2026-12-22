@@ -4,10 +4,21 @@ here=${0:A:h}
 fail() { print -ru2 -- "$1"; exit 1; }
 (( $# >= 2 )) && [[ $1 == /* && -d $1 ]] || fail 'Нужны проект, файл проверок и пути результатов.'
 root=${1:A}
-checks=${2:A}
+if [[ $2 == - ]]; then
+  checks=$(mktemp)
+  trap 'unlink "$checks"' EXIT
+  cat > "$checks"
+else
+  checks=${2:A}
+fi
 shift 2
 entries=()
-if [[ ${1:-} == --skills-only ]]; then
+local_mode=0
+if [[ ${1:-} == --local ]]; then
+  local_mode=1
+  entries=(run.zsh)
+  shift
+elif [[ ${1:-} == --skills-only ]]; then
   shift
 else
   while [[ ${1:-} == --entry && $# -ge 2 ]]; do
@@ -20,11 +31,23 @@ fi
 [[ $checks != "$root"/* && -f $checks && -s $checks ]] || fail 'Укажите файл проверок вне проекта.'
 zsh -f "$here/../../version-control/scripts/prepare-repository.zsh" "$root"
 cd "$root"
+arch=$here/../../project-architect/scripts
+required=$(zsh -f "$arch/audit.zsh" --required "$root/spec.json")
+if (( local_mode )); then
+  [[ -z $(git ls-files --stage) && -z $(git for-each-ref --count=1) ]] || fail 'Есть локальная история или индекс. Сверьте изменения и используйте --entry run.zsh.'
+  [[ -s run.zsh && ! -L run.zsh && -d output && ! -L output && ${1:-} == output ]] || fail 'Проверьте run.zsh и папку output.'
+  [[ $(<"$checks") != 'итоги запуска, повторения и сверки' ]] || fail 'Запишите фактические результаты проверок.'
+  zsh -f "$arch/audit.zsh" "$root"
+  allowed=("${(@f)required}" run.zsh)
+  pending=$(git ls-files --others --exclude-standard)
+  for rel in "${(@f)pending}"; do
+    (( ${allowed[(Ie)$rel]} )) || fail "Проверьте файл вне списка проекта: $rel"
+  done
+  git add -- "${allowed[@]}"
+fi
 git diff --quiet || fail 'Сверьте изменения вне индекса.'
 [[ -z $(git ls-files --others --exclude-standard) ]] || fail 'Проверьте несохранённые файлы и исключения.'
 [[ -z $(git ls-files -ci --exclude-standard) ]] || fail 'В истории есть исключённые файлы.'
-arch=$here/../../project-architect/scripts
-required=$(zsh -f "$arch/audit.zsh" --required "$root/spec.json")
 files=("${(@f)required}" "${entries[@]}")
 for script in .agents/skills/*/scripts/**/*(ND.); do
   [[ $script == */__pycache__/* || $script == *.pyc || $script == */.DS_Store ]] && continue

@@ -6,7 +6,7 @@ stop() { print -ru2 -- "$1"; exit 2; }
 [[ $# == 1 && $1 == /* && /$1/ != */../* && /$1/ != */./* ]] || stop "blocked: нужен абсолютный путь без . и .."
 dest=${1:a}
 next_new() {
-  print -ru2 -- "Проверка пути пройдена. Создайте временный SPEC вне проекта и выполните:"
+  print -ru2 -- "Для одного локального обработчика zsh используйте .agents/skills/onboarding/scripts/local.zsh. Для остальных проектов создайте временный SPEC и выполните:"
   printf 'zsh -f %q --new "$SPEC" %q\n' "$here/resume.zsh" "$dest" >&2
 }
 [[ ! -L $dest ]] || stop "blocked: каталог назначения является ссылкой"
