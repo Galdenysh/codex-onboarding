@@ -38,7 +38,7 @@ zsh -f .agents/skills/project-architect/scripts/destination.zsh reviews-automati
 zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"
 ```
 
-При конфликте остановись. Не заменяй пользовательские файлы. Сверь [правила](assets/AGENTS.md) и исключения .gitignore с задачей. После прерывания можно повторить ту же команду с неизменённым ТЗ.
+При конфликте остановись. Не заменяй пользовательские файлы. Сверь [правила](assets/AGENTS.md.in) и исключения .gitignore с задачей. После прерывания можно повторить ту же команду с неизменённым ТЗ.
 
 При наличии встроенного `$skill-creator` используй его для разработки и проверки навыков. Для каждого имени из skills создай .agents/skills/ИМЯ/SKILL.md с однострочными name и description в YAML-заголовке и конкретными действиями по steps. Сверь [стандарт ссылок](references/skill-standards.md). Не инициализируй существующие каталоги повторно.
 

@@ -88,7 +88,7 @@ if (( ${#missing} )); then
   print -ru2 -- "Шаблоны в онбордере: $here:h/assets. Путь назначения: $dest"
   for rel in "${missing[@]}"; do
     case $rel in
-      AGENTS.md) src=AGENTS.md ;;
+      AGENTS.md) src=AGENTS.md.in ;;
       .agents/skills/doctor/SKILL.md) src=doctor/SKILL.md.in ;;
       .agents/skills/doctor/*) src=${rel#.agents/skills/} ;;
       *) continue ;;

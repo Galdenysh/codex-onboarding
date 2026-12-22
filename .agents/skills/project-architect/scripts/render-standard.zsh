@@ -19,7 +19,7 @@ render() {
         else
           print -r -- "${line//\$skills/${links% }}"
         fi
-      done < "$assets/AGENTS.md" ;;
+      done < "$assets/AGENTS.md.in" ;;
     acceptance.md) /usr/bin/plutil -extract test raw "$spec" ;;
     STATUS.md) print 'Восстановление начато. Проверьте структуру и выполните приёмку.' ;;
     .gitignore) printf '%s\n' '.env*' '.venv/' '.codex/' 'output/' '__pycache__/' ;;

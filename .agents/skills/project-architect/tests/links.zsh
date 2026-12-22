@@ -10,7 +10,7 @@ skill=$root/.agents/skills/doctor
 mkdir -p "$skill"
 assets=.agents/skills/project-architect/assets
 cp -R "$assets/doctor/." "$skill/"
-cp "$assets/AGENTS.md" "$root/"
+cp "$assets/AGENTS.md.in" "$root/AGENTS.md"
 touch "$root"/{spec.json,STATUS.md,acceptance.md}
 sed 's|^\$checks$|[python](references/python.md) [mcp](references/mcp.md) [googleSheets](references/googleSheets.md)|' "$skill/SKILL.md.in" > "$skill/SKILL.md"
 check_links() { zsh -f "$validator" "$root"; }
