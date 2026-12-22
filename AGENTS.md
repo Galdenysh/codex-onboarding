@@ -11,7 +11,7 @@
 - Онбордер универсален. Предметная логика принадлежит дочернему проекту.
 - Дочерние проекты по умолчанию размещаются отдельно и сохраняют работоспособность после перемещения или удаления онбордера.
 - Процессы описаны в навыках. Повторяемые операции и проверяемые ограничения реализованы в коде. Шаблоны и примеры хранятся отдельно.
-- Новое ТЗ относится к навыку [onboarding](.agents/skills/onboarding/SKILL.md), подключения — к [integrations](.agents/skills/integrations/SKILL.md), подготовка Mac — к [environment](.agents/skills/environment/SKILL.md), выбор расположения — к [project-architect](.agents/skills/project-architect/SKILL.md), диагностика и возобновление — к [doctor](.agents/skills/doctor/SKILL.md). Применимые SKILL.md обязательны к прочтению целиком.
+- Новое ТЗ относится к навыку [onboarding](.agents/skills/onboarding/SKILL.md), локальная история — к [version-control](.agents/skills/version-control/SKILL.md), подключения — к [integrations](.agents/skills/integrations/SKILL.md), подготовка Mac — к [environment](.agents/skills/environment/SKILL.md), выбор расположения — к [project-architect](.agents/skills/project-architect/SKILL.md), диагностика и возобновление — к [doctor](.agents/skills/doctor/SKILL.md). Применимые SKILL.md обязательны к прочтению целиком.
 - Повторный запуск сохраняет пользовательские изменения и исключает дублирование установок.
 
 ## Технологические стандарты

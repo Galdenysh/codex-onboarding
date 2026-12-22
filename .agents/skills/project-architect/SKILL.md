@@ -30,6 +30,8 @@ zsh -f .agents/skills/project-architect/scripts/destination.zsh reviews-automati
 
 ## Создание и проверка
 
+После создания самостоятельного проекта примени [version-control](../version-control/SKILL.md) для проверки границ Git и подготовки локальной истории.
+
 Для нового проекта сохрани согласованный JSON вне папки назначения. SPEC — путь к этому файлу. См. [формат ТЗ](references/spec.md). Для missing и empty запусти из корня онбордера команду ниже. Она проверит снимок ТЗ через [аудит](scripts/audit.zsh) до записи в DEST, затем добавит только стандартные файлы.
 
 ```zsh
