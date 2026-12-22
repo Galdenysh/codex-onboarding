@@ -56,7 +56,13 @@ for rel in "${(@f)state}"; do
     *) print -r -- "Подготовьте по ТЗ: $rel"; continue ;;
   esac
   file=$root/$rel
-  mkdir -p "$file:h"
+  if ! mkdir -p "$file:h"; then
+    print -ru2 -- "blocked: не удалось создать каталог $file:h для $rel."
+    print -ru2 -- "Спецификация сохранена: $spec."
+    print -ru2 -- "При отказе песочницы запросите штатный доступ к указанному пути и повторите:"
+    printf "zsh -f %q %q\n" "$here/resume.zsh" "$root" >&2
+    exit 2
+  fi
   [[ ${file:h:A} == "$file:h" && ! -e $file && ! -L $file ]] || exit 2
   tmp=$(mktemp "$file:h/.resume.XXXXXXXX")
   render "$rel" > "$tmp"
@@ -67,4 +73,4 @@ for rel in "${(@f)state}"; do
   tmp=''
   print -r -- "Добавлен $rel"
 done
-print 'Завершите предметные операции, аудит и проверку результата. Обновите STATUS.md.'
+print 'Стандартный каркас готов. Завершите предметные операции, аудит и проверку результата. Обновите STATUS.md.'

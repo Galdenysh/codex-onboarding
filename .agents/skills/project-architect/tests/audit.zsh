@@ -43,6 +43,21 @@ rmdir "$skills/unknown"
 mkdir "$skills/local/assets"
 echo "Синтетический шаблон" > "$skills/local/assets/template.tsv"
 audit "$root"
+git init -q "$root"
+mkdir "$root/output"
+echo report > "$root/output/report.tsv"
+echo report > "$root/report.tsv"
+print -r -- "Восстановление начато. Проверьте структуру и выполните приёмку." > "$root/STATUS.md"
+delivery() { zsh -f scripts/check-delivery.zsh "$root" "$@"; }
+if delivery report.tsv > "$tmp/delivery" 2>&1; then exit 1; fi
+grep -Fq "STATUS.md:" "$tmp/delivery"
+grep -Fq "Результат не исключён из Git: report.tsv" "$tmp/delivery"
+echo "Сверены отчёт и входные файлы." > "$root/STATUS.md"
+delivery output
+git -C "$root" add -f -- output/report.tsv
+if delivery output > "$tmp/delivery" 2>&1; then exit 1; fi
+grep -Fq "Git уже отслеживает результат: output" "$tmp/delivery"
+mv "$root/.git" "$tmp/delivery-repo"
 echo 'Правка пользователя' >> "$root/AGENTS.md"
 audit "$root"
 grep -q 'Правка пользователя' "$root/AGENTS.md"
