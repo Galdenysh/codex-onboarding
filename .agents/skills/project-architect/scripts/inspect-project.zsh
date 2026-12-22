@@ -53,6 +53,22 @@ if [[ -e $dest/.git ]]; then
 else
   print -u2 "Нет базы сравнения Git. Сохраните все существующие файлы."
 fi
+# Compare with current templates for diagnosis only. Existing files are always retained.
+assets=$here:h/assets
+required=$list
+source "$here/render-standard.zsh"
+for rel in "${(@f)list}"; do
+  case $rel in
+    AGENTS.md|acceptance.md|.agents/skills/doctor/*) ;;
+    *) continue ;;
+  esac
+  [[ -f $dest/$rel ]] || continue
+  expected=$(render "$rel") || stop "review: не удалось прочитать шаблон $rel"
+  actual=$(cat "$dest/$rel") || stop "review: не удалось прочитать $rel"
+  if [[ $actual != "$expected" ]]; then
+    print -ru2 -- "template-diff: $rel отличается от текущего шаблона. Сохраните файл и сверьте изменение с владельцем или согласованной версией."
+  fi
+done
 if (( ${#missing} )); then
   print partial
   print -ru2 -- "Ниже перечислено, ЧЕГО НЕ ХВАТАЕТ. Создайте недостающие файлы. Отсутствие AGENTS.md или .agents ожидаемо."

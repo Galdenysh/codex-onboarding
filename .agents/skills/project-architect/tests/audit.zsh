@@ -34,6 +34,8 @@ audit "$root"
 echo 'Правка пользователя' >> "$root/AGENTS.md"
 audit "$root"
 grep -q 'Правка пользователя' "$root/AGENTS.md"
+[[ $(zsh -f scripts/inspect-project.zsh "$root" 2>"$tmp/inspection") == structured ]]
+grep -Fq "template-diff: AGENTS.md" "$tmp/inspection"
 sed -i '' 's/"steps"/"mcp":["unknown"],"steps"/' "$spec"
 reject --spec "$spec"
 sed -i '' 's/"unknown"/"googleSheets","googleSheets"/' "$spec"

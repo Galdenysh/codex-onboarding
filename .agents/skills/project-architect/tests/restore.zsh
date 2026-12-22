@@ -19,6 +19,10 @@ doc=$p/.agents/skills/doctor
 grep -q 'googleSheets.md' "$doc/SKILL.md"
 [[ $(<"$p/STATUS.md") == Правка ]]
 echo 'Строка владельца' >> "$p/AGENTS.md"
+zsh -f "$here/scripts/inspect-project.zsh" "$p" > "$tmp/state" 2> "$tmp/diagnostics"
+grep -qx partial "$tmp/state"
+grep -Fq "template-diff: AGENTS.md" "$tmp/diagnostics"
+if grep -Fq "template-diff: STATUS.md" "$tmp/diagnostics"; then exit 1; fi
 mv "$doc/scripts/check.zsh" "$tmp/original"
 restore
 cmp "$doc/scripts/check.zsh" "$tmp/original"
