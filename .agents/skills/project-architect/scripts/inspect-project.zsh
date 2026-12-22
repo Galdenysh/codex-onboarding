@@ -1,0 +1,73 @@
+#!/bin/zsh -f
+# Чтение состояния. Код 2 запрещает автоматическое продолжение.
+set -eu
+here=${0:A:h}
+stop() { print -ru2 -- "$1"; exit 2; }
+[[ $# == 1 && $1 == /* && /$1/ != */../* && /$1/ != */./* ]] || stop "blocked: нужен абсолютный путь без . и .."
+dest=${1:a}
+[[ ! -L $dest ]] || stop "blocked: каталог назначения является ссылкой"
+if [[ ! -e $dest ]]; then
+  zsh -f "$here/destination.zsh" --check "$dest" >/dev/null || stop "blocked: путь недоступен"
+  print missing
+  exit 0
+fi
+[[ -d $dest ]] || stop "foreign: путь занят файлом"
+dest=${dest:A}
+root=${here:h:h:h:h}
+[[ $dest != / && $dest != "$root" && $dest != "$root"/* ]] || stop "blocked: недопустимое расположение"
+[[ -r $dest && -x $dest && -w $dest ]] || stop "blocked: проверьте доступ"
+parent=$dest:h
+while [[ $parent != / ]]; do
+  [[ ! -e $parent/.git && ! -L $parent/.git ]] || stop "blocked: внутри другого репозитория"
+  parent=$parent:h
+done
+entries=("$dest"/*(ND))
+if (( ! ${#entries} )); then print empty; exit 0; fi
+spec=$dest/spec.json
+[[ ! -L $spec ]] || stop "blocked: spec.json является ссылкой"
+[[ -e $spec ]] || stop "foreign: нет spec.json, проверьте принадлежность папки"
+[[ -f $spec && -r $spec ]] || stop "review: недоступна спецификация"
+list=$(zsh -f "$here/audit.zsh" --required "$spec") || stop "review: исправьте ТЗ без замены оригинала"
+missing=()
+for rel in "${(@f)list}"; do
+  file=$dest/$rel
+  while [[ $file != $dest ]]; do
+    [[ ! -L $file ]] || stop "blocked: ссылка в пути $rel"
+    if [[ $file != "$dest/$rel" && -e $file && ! -d $file ]]; then stop "review: конфликт пути $rel"; fi
+    file=$file:h
+  done
+  file=$dest/$rel
+  if [[ ! -e $file ]]; then
+    missing+=("$rel")
+  elif [[ ! -f $file || ! -r $file || ! -s $file ]]; then
+    stop "review: проверьте существующий файл $rel"
+  fi
+done
+if [[ -e $dest/.git ]]; then
+  [[ -d $dest/.git && ! -L $dest/.git ]] || stop "review: проверьте расположение Git"
+  changes=$(git --no-optional-locks -C "$dest" -c core.fsmonitor=false status --porcelain --untracked-files=normal) || stop "review: Git недоступен"
+  if [[ -n $changes ]]; then
+    print -r -- "$changes" >&2
+    stop "modified: сначала сверьте изменения, включая намеренные удаления"
+  fi
+else
+  print -u2 "Нет базы сравнения Git. Сохраните все существующие файлы."
+fi
+if (( ${#missing} )); then
+  print partial
+  print -ru2 -- "Ниже перечислено, ЧЕГО НЕ ХВАТАЕТ. Создайте недостающие файлы. Отсутствие AGENTS.md или .agents ожидаемо."
+  print -ru2 -- "Шаблоны в онбордере: $here:h/assets. Путь назначения: $dest"
+  for rel in "${missing[@]}"; do
+    case $rel in
+      AGENTS.md) src=AGENTS.md ;;
+      .agents/skills/doctor/SKILL.md) src=doctor/SKILL.md.in ;;
+      .agents/skills/doctor/*) src=${rel#.agents/skills/} ;;
+      *) continue ;;
+    esac
+    print -ru2 -- "$here:h/assets/$src -> $dest/$rel"
+  done
+  printf '%s\n' "${missing[@]}"
+  exit 0
+fi
+zsh -f "$here/audit.zsh" "$dest" >/dev/null || stop "review: расхождение при аудите"
+print structured

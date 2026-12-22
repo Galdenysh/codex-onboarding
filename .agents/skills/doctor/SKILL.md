@@ -2,7 +2,7 @@
 name: doctor
 description: Диагностика ошибок подготовки Mac, подключений и возобновление работы с частичным проектом.
 ---
-При наличии прочитай STATUS.md. Из корня онбордера запусти [диагностику окружения](scripts/diagnose.zsh).
+При наличии прочитай STATUS.md. При возобновлении проверь [состояние проекта](../project-architect/scripts/inspect-project.zsh) по [порядку восстановления](../project-architect/references/resume.md). Только при проблемах с окружением Python из корня онбордера запусти [диагностику окружения](scripts/diagnose.zsh).
 
 ```zsh
 zsh -f .agents/skills/doctor/scripts/diagnose.zsh

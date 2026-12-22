@@ -11,7 +11,8 @@ field() {
 }
 required() { field "$@" || fail "Проверьте $2 ($3) в $1"; }
 root=''
-if [[ $# == 2 && $1 == --spec ]]; then
+required_paths=(AGENTS.md STATUS.md acceptance.md spec.json .gitignore)
+if [[ $# == 2 && ( $1 == --spec || $1 == --required ) ]]; then
   spec=${2:a}
 elif [[ $# == 1 && -d $1 ]]; then
   root=${1:A}
@@ -37,6 +38,7 @@ for ((i=0; i<count; i++)); do
   name=$(required "$spec" "$key.name" string)
   [[ $name =~ '^[a-z][a-z0-9-]{0,62}$' && $name != doctor && -z ${names[$name]-} ]] || fail "Недопустимое или повторное имя: $name"
   names[$name]=1
+  required_paths+=(".agents/skills/$name/SKILL.md")
   required "$spec" "$key.description" string >/dev/null
   required "$spec" "$key.steps" string >/dev/null
   typeset -A deps
@@ -52,6 +54,7 @@ for ((i=0; i<count; i++)); do
       servers[$id]=$url
     done
   fi
+  if (( ${#deps} )); then required_paths+=(".agents/skills/$name/agents/openai.yaml"); fi
   [[ -n $root ]] || continue
   declaration=$root/.agents/skills/$name/agents/openai.yaml
   if (( ${#deps} == 0 )); then
@@ -77,6 +80,15 @@ for ((i=0; i<count; i++)); do
     unset "deps[$id]"
   done
 done
+if [[ $1 == --required ]]; then
+  d=.agents/skills/doctor
+  required_paths+=("$d/SKILL.md" "$d/scripts/check.zsh" "$d/references/files.md" "$d/examples/retry.md")
+  if [[ $python == true ]]; then required_paths+=("$d/references/python.md"); fi
+  if (( ${#servers} )); then required_paths+=("$d/references/mcp.md" mcp-plan.toml); fi
+  if [[ -n ${servers[googleSheets]-} ]]; then required_paths+=("$d/references/googleSheets.md"); fi
+  printf "%s\n" "${required_paths[@]}"
+  exit 0
+fi
 if [[ -z $root ]]; then print "Структура ТЗ проверена"; exit 0; fi
 names[doctor]=1
 skills=$root/.agents/skills

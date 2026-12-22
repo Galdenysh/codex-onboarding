@@ -21,6 +21,7 @@ doc=$skills/doctor
 sed '/^\$checks$/d' "$doc/SKILL.md.in" > "$doc/SKILL.md"
 mv "$doc/references/"{googleSheets,mcp,python}.md "$tmp/"
 sed 's/\$goal/G/;s|\$skills|[local](.agents/skills/local/SKILL.md)|' assets/AGENTS.md > "$root/AGENTS.md"
+echo "output/" > "$root/.gitignore"
 echo T > "$root/acceptance.md"
 echo partial > "$root/STATUS.md"
 echo '---
@@ -29,6 +30,7 @@ description: D
 ---
 S' > "$skills/local/SKILL.md"
 audit "$root"
+[[ $(zsh -f scripts/inspect-project.zsh "$root") == structured ]]
 echo 'Правка пользователя' >> "$root/AGENTS.md"
 audit "$root"
 grep -q 'Правка пользователя' "$root/AGENTS.md"

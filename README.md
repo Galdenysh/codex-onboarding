@@ -46,3 +46,23 @@ zsh -f .agents/skills/project-architect/scripts/verify.zsh .
 [Verify](.agents/skills/project-architect/scripts/verify.zsh) находит навыки по каталогам, проверяет однострочные name и description, наличие инструкций и пути из AGENTS.md и onboarding. Допускаются косвенные ссылки. Возврат через AGENTS.md при обходе из onboarding не учитывается. Циклы в графе инструкций, битые ссылки и недостижимые файлы в scripts, references, examples и assets дают ненулевой код выхода.
 
 Используется [формат ссылок проекта](.agents/skills/project-architect/references/skill-standards.md). Тесты запускаются отдельно. Шаблоны в assets проверяются как цели ссылок, их внутренние пути проверяются после развёртывания. Статический обход не проверяет выбор навыка моделью, внешние адреса или якоря.
+
+## Продолжение после прерывания
+
+Для нового или уже выбранного проекта задайте DEST абсолютным путём и выполните из корня онбордера
+
+```zsh
+zsh -f .agents/skills/project-architect/scripts/inspect-project.zsh "$DEST"
+```
+
+[Инспектор](.agents/skills/project-architect/scripts/inspect-project.zsh) ничего не записывает. Первая строка стандартного вывода при успехе содержит missing, empty, partial или structured. Для partial далее идут отсутствующие файлы. Подсказки и причины остановки выводятся отдельно. Код 2 требует проверки человеком или агентом до записи. Подробности в [таблице состояний](.agents/skills/project-architect/references/resume.md).
+
+Без истории Git инспектор не определяет, кто изменил файл. Существующие файлы сохраняются. Проверка структуры не подтверждает наличие всей бизнес-логики или работоспособность зависимостей.
+
+Для частичного проекта после сверки spec.json с запросом пользователя доступно [восстановление стандартных файлов](.agents/skills/project-architect/scripts/resume.zsh).
+
+```zsh
+zsh -f .agents/skills/project-architect/scripts/resume.zsh "$DEST"
+```
+
+Команда добавляет только отсутствующие документы каркаса, .gitignore и ресурсы doctor. Предметные навыки, интеграции, проверка результата и обновление статуса остаются за агентом. Основная модель независимой приёмки — GPT-6 Luna (Medium).
