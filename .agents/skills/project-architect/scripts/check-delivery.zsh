@@ -2,10 +2,18 @@
 set -eu
 here=${0:A:h}
 fail() { print -ru2 -- "$1"; exit 1; }
+prepare=0
+if [[ ${1:-} == --prepare-history ]]; then
+  prepare=1
+  shift
+fi
 (( $# >= 1 )) && [[ -d $1 ]] || fail 'Укажите каталог проекта и фактические относительные пути результатов.'
 root=${1:A}
 shift
 zsh -f "$here/audit.zsh" "$root" || exit 1
+if (( prepare )); then
+  zsh -f "$here/../../version-control/scripts/prepare-repository.zsh" "$root" || exit 1
+fi
 
 failed=0
 initial='Восстановление начато. Проверьте структуру и выполните приёмку.'
