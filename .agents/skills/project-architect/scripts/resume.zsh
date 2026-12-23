@@ -46,7 +46,7 @@ if [[ -n $snapshot ]]; then
 fi
 case "$state" in
   structured) print "Каркас уже прошёл аудит. Перейдите к функциональной проверке."; exit 0 ;;
-  partial$'\n'*) ;;
+  partial|partial$'\n'*) ;;
   *) print -u2 "Сначала подготовьте согласованный spec.json. Состояние: $state"; exit 2 ;;
 esac
 root=${1:A}
@@ -77,4 +77,11 @@ for rel in "${(@f)state}"; do
   tmp=''
   print -r -- "Добавлен $rel"
 done
+if /usr/bin/plutil -type integrations "$spec" >/dev/null 2>&1; then
+  waiting=$(zsh -f "$here/audit.zsh" --blocked "$spec")
+  if [[ -n $waiting ]]; then
+    print 'Только независимые операции. После решения обновите spec.json и повторите resume.zsh без --new.'
+    exit 0
+  fi
+fi
 print 'Стандартный каркас готов. Завершите предметные операции, аудит и проверку результата. Обновите STATUS.md.'

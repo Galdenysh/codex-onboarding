@@ -17,7 +17,7 @@ if [[ $# == 3 && $1 == --connections ]]; then
   shift 2
 fi
 required_paths=(AGENTS.md STATUS.md acceptance.md spec.json .gitignore)
-if [[ $# == 2 && ( $1 == --spec || $1 == --required ) ]]; then
+if [[ $# == 2 && ( $1 == --blocked || $1 == --spec || $1 == --required ) ]]; then
   spec=${2:a}
 elif [[ $# == 1 && -d $1 ]]; then
   root=${1:A}
@@ -39,7 +39,7 @@ keys=$({ printf '{"spec":'; cat "$spec"; printf '\n}'; } |
   fail "spec.json: ожидается объект JSON"
 for prop in "${(@f)keys}"; do
   case $prop in
-    goal|test|python|skills|template_version|'') ;;
+    goal|test|integrations|python|skills|template_version|'') ;;
     *) fail "spec.json: неизвестное поле $prop" ;;
   esac
 done
@@ -51,7 +51,68 @@ required "$spec" test string >/dev/null
 python=$(required "$spec" python bool)
 count=$(required "$spec" skills array)
 (( count > 0 )) || fail "skills: нужен хотя бы один навык"
-typeset -A names servers
+# Validate decisions before checking files, including on the final delivery path.
+typeset -A names servers blocked linked services mcp_choices
+total_present=""
+if /usr/bin/plutil -type integrations "$spec" >/dev/null 2>&1; then
+  total_present=yes
+  total=$(required "$spec" integrations array)
+  for ((k=0; k<total; k++)); do
+    item=integrations.$k
+    props=$(required "$spec" "$item" dictionary)
+    for prop in "${(@f)props}"; do
+      case $prop in
+        service|task|access|decision|method|approvedAccess|skills) ;;
+        *) fail "$item: недопустимое поле. Исключите секреты и лишние данные." ;;
+      esac
+    done
+    service=$(required "$spec" "$item.service" string)
+    [[ $service =~ '^[[:alnum:]][[:alnum:] ._-]{0,79}$' ]] || fail "$item.service: нужно краткое название"
+    [[ -z ${services[$service]-} ]] || fail "$item.service: повтор сервиса"
+    services[$service]=1
+    required "$spec" "$item.task" string >/dev/null
+    access=$(required "$spec" "$item.access" string)
+    [[ $access == (read|write|read-write|send|publish) ]] || fail "$item.access: проверьте права"
+    decision=$(required "$spec" "$item.decision" string)
+    reason=''
+    case $decision in
+      confirmed)
+        method=$(required "$spec" "$item.method" string)
+        [[ $method == (connector|mcp|api|browser|manual) ]] || fail "$item.method: неизвестный способ"
+        approved=$(required "$spec" "$item.approvedAccess" string)
+        if [[ $approved != "$access" ]]; then
+          reason="ACCESS_CHANGED $service — права изменились. Подтверждаете новые права для этой задачи?"
+        fi ;;
+      pending|declined)
+        for prop in method approvedAccess; do
+          if /usr/bin/plutil -type "$item.$prop" "$spec" >/dev/null 2>&1; then
+            fail "$item.$prop допустимо только после выбора"
+          fi
+        done
+        if [[ $decision == pending ]]; then
+          reason="ACCESS_PENDING $service — способ не выбран. Какой из предложенных вариантов вам подходит?"
+        else
+          reason="ACCESS_DECLINED $service — пользователь отказался. Не запрашивайте доступ повторно."
+        fi ;;
+      *) fail "$item.decision: ожидается pending, declined или confirmed" ;;
+    esac
+    size=$(required "$spec" "$item.skills" array)
+    (( size > 0 )) || fail "$item.skills: укажите зависимые навыки"
+    for ((j=0; j<size; j++)); do
+      dep=$(required "$spec" "$item.skills.$j" string)
+      [[ $dep =~ '^[a-z][a-z0-9-]{0,62}$' ]] || fail "$item.skills: проверьте имя"
+      linked[$dep]=1
+      if [[ $decision == confirmed && ${method-} == mcp ]]; then mcp_choices[$dep]=1; fi
+      if [[ -n $reason ]]; then
+        blocked[$dep]=1
+        if [[ $1 == --blocked || -n $root ]]; then print -ru2 -- "$reason ($dep)"; fi
+      fi
+    done
+  done
+fi
+if [[ -n $root && ${#blocked} -gt 0 ]]; then
+  fail "Доступ не согласован. Завершите независимые задачи и сверьте spec.json с решением пользователя."
+fi
 for ((i=0; i<count; i++)); do
   key=skills.$i
   props=$(required "$spec" "$key" dictionary)
@@ -82,6 +143,11 @@ for ((i=0; i<count; i++)); do
     done
   fi
   if (( ${#deps} )); then required_paths+=(".agents/skills/$name/agents/openai.yaml"); fi
+  if (( ${#deps} )) && [[ -n ${blocked[$name]-} ]]; then
+    blocked[__plan]=1
+  elif (( ${#deps} )) && [[ -n ${total_present-} && -z ${mcp_choices[$name]-} ]]; then
+    fail "$name: нет согласованного способа mcp в integrations"
+  fi
   [[ -n $root ]] || continue
   declaration=$root/.agents/skills/$name/agents/openai.yaml
   if (( ${#deps} == 0 )); then
@@ -107,6 +173,13 @@ for ((i=0; i<count; i++)); do
     unset "deps[$id]"
   done
 done
+for dep in "${(@k)linked}"; do
+  [[ -n ${names[$dep]-} ]] || fail "integrations: неизвестный навык $dep"
+done
+if [[ $1 == --blocked ]]; then
+  for dep in "${(@k)blocked}"; do print -r -- "$dep"; done
+  exit 0
+fi
 if [[ $1 == --required ]]; then
   d=.agents/skills/doctor
   required_paths+=("$d/SKILL.md" "$d/scripts/check.zsh" "$d/references/files.md" "$d/examples/retry.md")

@@ -34,6 +34,10 @@ spec=$dest/spec.json
 [[ -f $spec && -r $spec ]] || stop "review: недоступна спецификация"
 list=$(zsh -f "$here/audit.zsh" --required "$spec") || stop "review: исправьте ТЗ без замены оригинала"
 missing=()
+waiting=''
+if /usr/bin/plutil -type integrations "$spec" >/dev/null 2>&1; then
+  waiting=$(zsh -f "$here/audit.zsh" --blocked "$spec") || stop "review: проверьте подключения"
+fi
 for rel in "${(@f)list}"; do
   file=$dest/$rel
   while [[ $file != $dest ]]; do
@@ -43,6 +47,13 @@ for rel in "${(@f)list}"; do
   done
   file=$dest/$rel
   if [[ ! -e $file ]]; then
+    case $rel in
+      .agents/skills/*)
+        skill=${rel#.agents/skills/}
+        skill=${skill%%/*}
+        [[ $'\n'$waiting$'\n' != *$'\n'$skill$'\n'* ]] || continue ;;
+      mcp-plan.toml) [[ $waiting != *__plan* ]] || continue ;;
+    esac
     missing+=("$rel")
   elif [[ ! -f $file || ! -r $file || ! -s $file ]]; then
     stop "review: проверьте существующий файл $rel"
@@ -82,8 +93,9 @@ for rel in "${(@f)list}"; do
     print -ru2 -- "template-diff: $rel отличается от текущего шаблона. Сохраните файл и сверьте изменение с владельцем или согласованной версией."
   fi
 done
-if (( ${#missing} )); then
+if [[ -n $waiting ]] || (( ${#missing} )); then
   print partial
+  (( ${#missing} )) || exit 0
   print -ru2 -- "Ниже перечислено, ЧЕГО НЕ ХВАТАЕТ. Создайте недостающие файлы. Отсутствие AGENTS.md или .agents ожидаемо."
   print -ru2 -- "Шаблоны в онбордере: $here:h/assets. Путь назначения: $dest"
   for rel in "${missing[@]}"; do
