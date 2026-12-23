@@ -7,16 +7,20 @@
 - [project-architect](.agents/skills/project-architect/SKILL.md) отвечает за папку и структуру. Агент создаёт файлы, используя встроенный skill-creator при его наличии. Скрипты проверяют ТЗ, ссылки и структуру.
 - [integrations](.agents/skills/integrations/SKILL.md) сопоставляет подключения с [реестром](.agents/skills/integrations/assets/registry.json). План MCP остаётся отключённым. Реальный доступ проверяется отдельно.
 - [doctor](.agents/skills/doctor/SKILL.md) помогает установить причину сбоя. Дочерний проект получает собственный навык диагностики.
+- [version-control](.agents/skills/version-control/SKILL.md) подготавливает локальную историю и описывает сохранение и восстановление рабочей версии.
 
 ## Проверки для разработчика
 
 Из корня онбордера в zsh запустите изолированные тесты и проверку примера. Скрипты используют штатные средства macOS, включая plutil. Тесты установки имитируют Homebrew и uv.
 
 ```zsh
-for test_file in .agents/skills/*/tests/*.zsh; do
-  zsh -f "$test_file" || break
-done
-zsh -f .agents/skills/project-architect/scripts/audit.zsh --spec .agents/skills/onboarding/examples/reviews.json
+(
+  set -e
+  for test_file in .agents/skills/*/tests/*.zsh; do
+    zsh -f "$test_file"
+  done
+  zsh -f .agents/skills/project-architect/scripts/audit.zsh --spec .agents/skills/onboarding/examples/reviews.json
+)
 ```
 
 Для существующего проекта передайте аудитору абсолютный путь в DEST.
@@ -26,8 +30,6 @@ zsh -f .agents/skills/project-architect/scripts/audit.zsh "$DEST"
 ```
 
 Аудит работает только на чтение. Он проверяет структуру, однострочные Markdown-ссылки, заголовки навыков, декларации MCP в JSON-синтаксисе YAML и отключённый план в формате из integrations. Соответствие предметной логики ТЗ, реальные права и результаты работы проверяются при приёмке.
-
-Историческое сравнение с шаблонами версий 1–4 снято с поддержки. Старые проекты могут потребовать адаптации к текущим требованиям. Автоматической миграции нет.
 
 [План разработки и критерии приёмки](TASKS.md)
 
@@ -45,7 +47,7 @@ zsh -f .agents/skills/project-architect/scripts/verify.zsh .
 
 ## Продолжение после прерывания
 
-Для нового или уже выбранного проекта задайте DEST абсолютным путём и выполните из корня онбордера
+Укажите абсолютный путь к проекту в `DEST`. Из корня онбордера запустите инспектор.
 
 ```zsh
 zsh -f .agents/skills/project-architect/scripts/inspect-project.zsh "$DEST"
@@ -65,7 +67,7 @@ zsh -f .agents/skills/project-architect/scripts/resume.zsh "$DEST"
 
 ## Создание по согласованному ТЗ
 
-Подготовьте [спецификацию](.agents/skills/project-architect/references/spec.md) вне целевой папки. SPEC указывает на этот файл, DEST — абсолютный путь к новой или пустой папке с существующим родительским каталогом.
+Подготовьте [спецификацию](.agents/skills/project-architect/references/spec.md) вне целевой папки. Укажите путь к этому файлу в `SPEC`, а абсолютный путь к новой или пустой папке в `DEST`. При необходимости скрипт создаст недостающие родительские папки.
 
 ```zsh
 zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"
@@ -75,10 +77,32 @@ zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"
 
 ## Сборка выпуска
 
-Из корня репозитория запустите сборку для сохранённой версии. Последний аргумент указывает на существующую папку для архива.
+Для локальной сборки запустите команду из корня репозитория. `HEAD` означает текущий коммит. Сборщик берёт файлы и список поставки из указанного коммита. Последний аргумент — существующая папка для архива.
 
 ```zsh
-zsh -f scripts/build-release.zsh HEAD v0.1.0 /private/tmp
+zsh -f scripts/build-release.zsh HEAD v0.1.1 /private/tmp
 ```
 
-Список файлов поставки задан в [release-files.txt](scripts/release-files.txt). Если в пакет нужен новый файл, добавьте его в список. Выпуск включает отдельную исходную версию проекта для восстановления. При публикации прикрепите готовый ZIP к пробному выпуску в GitHub Releases. Пользовательская ссылка ведёт на вложение с именем `codex-onboarding-<версия>-macos.zip`.
+Список файлов поставки задан в [release-files.txt](scripts/release-files.txt). Если в пакет нужен новый файл, добавьте его в список. Результат — `/private/tmp/codex-onboarding-v0.1.1-macos.zip` с рабочими файлами и одним исходным коммитом для восстановления. Сборщик запускает `verify` до упаковки и после распаковки.
+
+## Сборка и публикация одной командой
+
+Сохраните изменения и отправьте выбранный коммит на GitHub. Войдите в GitHub CLI через `gh auth login`, если вход ещё не выполнен. Для публикации выполните из корня репозитория команду ниже с новым номером версии. Она включает сборку ZIP. Если вы уже собирали этот номер локально, укажите другую существующую папку для архива.
+
+```zsh
+zsh -f scripts/publish-release.zsh HEAD v0.1.1 /private/tmp Galdenysh/codex-onboarding
+```
+
+Скрипт привяжет тег к выбранному коммиту, загрузит ZIP в черновик и скачает вложение обратно. Если файлы совпадут побайтно, скрипт опубликует пробный выпуск и выведет прямую ссылку на ZIP. Для скачивания из приватного репозитория получателю нужен доступ к нему.
+
+Если загрузка или проверка завершилась ошибкой, проверьте состояние выпуска. Скрипт сохраняет локальный ZIP и защищает существующий выпуск и архив от перезаписи.
+
+```zsh
+gh release view v0.1.1 --repo Galdenysh/codex-onboarding
+```
+
+После самостоятельной приёмки переведите этот же выпуск в обычный. Вложение останется прежним.
+
+```zsh
+gh release edit v0.1.1 --prerelease=false --repo Galdenysh/codex-onboarding
+```

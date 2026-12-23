@@ -1,3 +1,5 @@
+.DS_Store
+
 /spec.json
 .env*
 __pycache__/
