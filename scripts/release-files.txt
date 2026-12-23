@@ -15,6 +15,7 @@
 .agents/skills/onboarding/examples/reviews.json
 .agents/skills/onboarding/references/workflow.md
 .agents/skills/onboarding/scripts/check-tsv.zsh
+.agents/skills/onboarding/scripts/codex-link.zsh
 .agents/skills/onboarding/scripts/finish.zsh
 .agents/skills/onboarding/scripts/local.zsh
 .agents/skills/onboarding/scripts/record-checks.zsh

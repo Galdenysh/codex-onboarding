@@ -31,4 +31,4 @@ zsh -f "$DEST/run.zsh"
 zsh -f .agents/skills/onboarding/scripts/finish.zsh "$DEST" - --local output <<< "итоги запуска, повторения и сверки"
 ```
 
-Проверь метку и STATUS.md. Сообщи путь, запуск и способ возврата. При прерывании сохрани правки и продолжи по [полному порядку](references/workflow.md).
+Проверь метку и STATUS.md. Сообщи путь, запуск и способ возврата. Дай [ссылку для открытия проекта в Codex Desktop](references/workflow.md#как-открыть-созданную-папку-в-codex). При прерывании сохрани правки и продолжи по [полному порядку](references/workflow.md).
