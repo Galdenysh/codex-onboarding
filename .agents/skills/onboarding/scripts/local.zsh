@@ -20,8 +20,11 @@ grep -Eq '^[[:space:]]*[^#[:space:]]' "$tmp/run.zsh" || fail 'Передайте
 zsh -fn "$tmp/run.zsh"
 spec=$tmp/spec.json
 print -r -- '{"python":false,"skills":[{}]}' > "$spec"
-steps="Запусти zsh -f с абсолютным путём к run.zsh в корне проекта. Результаты находятся в output. Проверь выполнение критерия: $test"
-for key value in goal "$goal" test "$test" skills.0.name "$name" skills.0.description "$goal" skills.0.steps "$steps"; do
+steps='Из корня проекта выполни zsh -f ./run.zsh. При запуске из другой папки укажи абсолютный путь к run.zsh этого проекта.'
+for key value in goal "$goal" test "$test" skills.0.name "$name" skills.0.description "$goal" \
+    skills.0.input "Сверь входные данные с задачей — $goal" skills.0.steps "$steps" \
+    skills.0.output 'Результаты в output в корне проекта.' skills.0.check "$test" \
+    skills.0.rerun 'Сохрани ручные правки и проверь отсутствие дубликатов при повторе.'; do
   /usr/bin/plutil -insert "$key" -string "$value" "$spec"
 done
 /usr/bin/plutil -convert json "$spec"
@@ -34,9 +37,6 @@ publish() {
   { cat > "$temporary" && ln "$temporary" "$file" } always { unlink "$temporary" }
 }
 publish "$root/run.zsh" < "$tmp/run.zsh"
-doc=$root/.agents/skills/$name/SKILL.md
-quoted=${goal//\'/\'\'}
-printf '%s\n' --- "name: $name" "description: '$quoted'" --- "$steps" | publish "$doc"
 zsh -f "$arch/audit.zsh" "$root"
 required=$(zsh -f "$arch/audit.zsh" --required "$root/spec.json")
 printf '%s\n' "${(@f)required}" run.zsh

@@ -66,6 +66,11 @@ for rel in "${(@f)state}"; do
   [[ ${file:h:A} == "$file:h" && ! -e $file && ! -L $file ]] || exit 2
   case $rel in
     AGENTS.md|acceptance.md|STATUS.md|.gitignore|.agents/skills/doctor/*) ;;
+    .agents/skills/*/SKILL.md)
+      if ! /usr/bin/plutil -type "${task_keys[$rel]}.input" "$spec" >/dev/null 2>&1; then
+        print -r -- "Создайте файл по ТЗ: $file"
+        continue
+      fi ;;
     *) print -r -- "Создайте файл по ТЗ: $file"; continue ;;
   esac
   tmp=$(mktemp "$file:h/.resume.XXXXXXXX")

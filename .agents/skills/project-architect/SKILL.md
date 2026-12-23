@@ -40,7 +40,7 @@ zsh -f .agents/skills/project-architect/scripts/destination.zsh reviews-automati
 
 После функциональной проверки самостоятельного проекта примени [version-control](../version-control/SKILL.md) для проверки границ Git и подготовки локальной истории.
 
-При missing или empty для одного локального обработчика на zsh используй [генератор локального проекта](../onboarding/scripts/local.zsh). Он сам создаст ТЗ и выведет команды проверки и сохранения. Для остальных новых проектов сохрани согласованный JSON вне папки назначения. SPEC — путь к этому файлу. См. [формат ТЗ](references/spec.md). Команда ниже проверит снимок ТЗ через [аудит](scripts/audit.zsh) до записи в DEST, затем добавит только стандартные файлы.
+При missing или empty для одного локального обработчика на zsh используй [генератор локального проекта](../onboarding/scripts/local.zsh). Он сам создаст ТЗ и выведет команды проверки и сохранения. Для остальных новых проектов сохрани согласованный JSON вне папки назначения. SPEC — путь к этому файлу. См. [формат ТЗ](references/spec.md). Команда ниже проверит снимок ТЗ через [аудит](scripts/audit.zsh) до записи в DEST, затем добавит стандартные файлы и разрешённые предметные навыки с заполненным шаблоном.
 
 ```zsh
 zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"
@@ -48,7 +48,7 @@ zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"
 
 При конфликте остановись. Не заменяй пользовательские файлы. Сверь [правила](assets/AGENTS.md.in) и исключения .gitignore с задачей. После прерывания можно повторить ту же команду с неизменённым ТЗ.
 
-При наличии встроенного `$skill-creator` используй его для разработки и проверки навыков. При ACCESS_PENDING, ACCESS_DECLINED или ACCESS_CHANGED пропускай указанные навыки и их обработчики, включая уже существующие. Для каждого разрешённого имени из skills создай .agents/skills/ИМЯ/SKILL.md с однострочными name и description в YAML-заголовке и конкретными действиями по steps. Сверь [стандарт ссылок](references/skill-standards.md). Не инициализируй существующие каталоги повторно.
+При наличии встроенного `$skill-creator` используй его для разработки и проверки навыков. При ACCESS_PENDING, ACCESS_DECLINED или ACCESS_CHANGED пропускай указанные навыки и их обработчики, включая уже существующие. Сверь созданные навыки с ТЗ. Для старых записей без шаблона создай только недостающий .agents/skills/ИМЯ/SKILL.md с однострочными name и description в YAML-заголовке и конкретными действиями по steps. Сверь [стандарт ссылок](references/skill-standards.md). Не инициализируй существующие каталоги повторно.
 
 Проверь собранный скриптом doctor по [шаблону](assets/doctor/SKILL.md.in). Проверь [скрипт](assets/doctor/scripts/check.zsh), [справочник по файлам](assets/doctor/references/files.md) и [пример](assets/doctor/examples/retry.md). Для непустого integrations включается [локальная проверка доступа](assets/doctor/scripts/access.zsh). Она проверяет решение по конкретному навыку без обращения к сети. Проверь применимые справочники [Python](assets/doctor/references/python.md), [MCP](assets/doctor/references/mcp.md) и [Google Sheets](assets/doctor/references/googleSheets.md). Вместо $checks должны быть прямые ссылки на добавленные справочники или пустая строка. Не копируй сам файл .in. Подключения оформляй по [integrations](../integrations/SKILL.md).
 

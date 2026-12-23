@@ -12,7 +12,7 @@
 zsh -f .agents/skills/project-architect/scripts/inspect-project.zsh "$DEST"
 ```
 
-- **empty, missing**. Создай временный SPEC вне DEST по [формату](../../project-architect/references/spec.md) (для Google Sheets есть [пример](../examples/reviews.json)). Укажи goal, test, python и skills. Для локальной задачи проверь, достаточно ли инструментов macOS. Запусти [создание](../../project-architect/scripts/resume.zsh).
+- **empty, missing**. Создай временный SPEC вне DEST по [формату](../../project-architect/references/spec.md) (для Google Sheets есть [пример](../examples/reviews.json)). Укажи goal, test, python и skills. Для каждого навыка заполни input, steps, output, check и rerun по [примерам](../../project-architect/examples/tasks.md). Повторяемые операции реализуй в обработчиках. Генератор создаёт инструкции, сами обработчики допиши и проверь отдельно. Для локальной задачи проверь, достаточно ли инструментов macOS. Запусти [создание](../../project-architect/scripts/resume.zsh).
 
   ```zsh
   zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"

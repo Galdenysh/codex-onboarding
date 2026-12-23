@@ -55,7 +55,7 @@ for ((i=0; i<count; i++)); do
   props=$(required "$spec" "$key" dictionary)
   for prop in "${(@f)props}"; do
     case $prop in
-      name|description|steps|mcp) ;;
+      name|description|steps|mcp|input|output|check|rerun) ;;
       *) fail "Неизвестное поле $key.$prop" ;;
     esac
   done
@@ -66,6 +66,12 @@ for ((i=0; i<count; i++)); do
   desc=$(required "$spec" "$key.description" string)
   [[ $desc != *$'\n'* && $desc != *$'\r'* ]] || fail "$key.description: нужна одна строка"
   required "$spec" "$key.steps" string >/dev/null
+  # Старые навыки с одним steps создаёт агент. Новый набор полей неделим.
+  if [[ $'\n'$props$'\n' == *$'\n'(input|output|check|rerun)$'\n'* ]]; then
+    for part in input output check rerun; do
+      required "$spec" "$key.$part" string >/dev/null
+    done
+  fi
   typeset -A deps
   deps=()
   if /usr/bin/plutil -type "$key.mcp" "$spec" >/dev/null 2>&1; then

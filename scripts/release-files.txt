@@ -30,7 +30,9 @@
 .agents/skills/project-architect/assets/doctor/references/python.md
 .agents/skills/project-architect/assets/doctor/scripts/access.zsh
 .agents/skills/project-architect/assets/doctor/scripts/check.zsh
+.agents/skills/project-architect/assets/task.md.in
 .agents/skills/project-architect/examples/location.md
+.agents/skills/project-architect/examples/tasks.md
 .agents/skills/project-architect/references/resume.md
 .agents/skills/project-architect/references/skill-standards.md
 .agents/skills/project-architect/references/spec.md
