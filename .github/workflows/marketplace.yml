@@ -1,0 +1,75 @@
+name: Publish marketplace
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: codex-onboarding-marketplace
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - name: Download and validate plugin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          zip="codex-onboarding-plugin-$TAG.zip"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          digest=$(jq -er --arg name "$zip" 'select(.draft == false) | .assets[] | select(.name == $name) | .digest' release.json)
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$zip"
+          [[ "$digest" == "sha256:$(sha256sum "$zip" | cut -d' ' -f1)" ]]
+          unzip -Z1 "$zip" > entries
+          awk '!/^codex-onboarding\// || /(^|\/)(\.\.|\.git)(\/|$)/ || seen[$0]++ {exit 1}' entries
+          unzip -Z -l "$zip" > modes
+          if grep -q '^l' modes; then exit 1; fi
+          unzip -q "$zip" -d package
+          cd package/codex-onboarding
+          jq -e --arg v "${TAG#v}" '.name == "codex-onboarding" and .version == $v' .codex-plugin/plugin.json
+          test -s AGENTS.md
+          for skill in onboarding doctor project-architect environment integrations version-control; do
+            test -s ".agents/skills/$skill/SKILL.md"
+          done
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: Galdenysh/codex-marketplace
+          ref: main
+          path: catalog
+          ssh-key: ${{ secrets.MARKETPLACE_DEPLOY_KEY }}
+
+      - name: Update plugin
+        working-directory: catalog
+        run: |
+          set -euo pipefail
+          target=plugins/codex-onboarding
+          jq -e '[.plugins[] | select(.name == "codex-onboarding")] | length == 1 and .[0].source.path == "./plugins/codex-onboarding"' .agents/plugins/marketplace.json
+          [[ "$(realpath "$target")" == "$PWD/$target" ]]
+          current=$(jq -er .version "$target/.codex-plugin/plugin.json")
+          [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          next=${TAG#v}
+          printf '%s\n' "$current" "$next" | sort -VC || { echo "Downgrade blocked"; exit 1; }
+          git rm -qr -- "$target"
+          mkdir -p plugins
+          mv ../package/codex-onboarding "$target"
+          git add -f -- "$target"
+          if git diff --cached --quiet; then echo "Already published"; exit 0; fi
+          [[ "$current" != "$next" ]] || { echo "Version conflict"; exit 1; }
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Обновить Codex Onboarding до $next"
+          git push origin HEAD:main

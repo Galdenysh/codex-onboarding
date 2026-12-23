@@ -71,7 +71,6 @@ if [[ $dist_mode == true ]]; then
   fi
   from_zip=true
   check_plugin_archive
-  prepare_marketplace
   assets+=("./$plugin_asset")
 fi
 
@@ -131,5 +130,5 @@ gh release edit "$version" --repo "$github_repo" --draft=false
 print -r -- "Скачать: https://github.com/$repository/releases/download/$version/$asset"
 
 if [[ $dist_mode == true ]]; then
-  push_marketplace
+  print -r -- "Доставка плагина https://github.com/Galdenysh/codex-onboarding/actions/workflows/marketplace.yml"
 fi

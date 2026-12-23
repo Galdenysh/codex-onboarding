@@ -1,5 +1,11 @@
 # Codex Onboarding для macOS
 
+## Через плагин
+
+[Подключите каталог Galdenysh](https://github.com/Galdenysh/codex-marketplace#readme) и выберите Codex Onboarding for macOS в новом чате.
+
+## Через ZIP
+
 1. Скачайте архив `codex-onboarding-<версия>-macos.zip` и распакуйте его, например в «Документах».
 2. В настольном приложении Codex создайте локальный проект «Онбординг» и выберите распакованную папку `codex-onboarding`.
 3. Откройте в проекте новый чат в режиме **«Этот компьютер»** и опишите задачу своими словами.
