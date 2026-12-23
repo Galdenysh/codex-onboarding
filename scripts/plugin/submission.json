@@ -1,6 +1,6 @@
 {
   "name": "codex-onboarding",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Set up standalone automation projects on macOS from a plain-language request.",
   "author": {
     "name": "Codex Onboarding"

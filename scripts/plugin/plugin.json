@@ -1,11 +1,11 @@
 {
   "name": "codex-onboarding-pilot",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Создаёт самостоятельный рабочий проект на macOS по описанию задачи.",
   "skills": "./.agents/skills/",
   "onboardingSkill": "./.agents/skills/onboarding/SKILL.md",
   "interface": {
-    "displayName": "Онбординг для macOS — пилот 0.1.3",
+    "displayName": "Онбординг для macOS — пилот 0.1.4",
     "shortDescription": "Создайте рабочий проект по описанию задачи",
     "developerName": "Codex Onboarding",
     "category": "Productivity"

@@ -10,6 +10,7 @@
 .agents/skills/integrations/SKILL.md
 .agents/skills/integrations/assets/connections-example.json
 .agents/skills/integrations/assets/registry.json
+.agents/skills/integrations/examples/connections.md
 .agents/skills/integrations/scripts/report-status.zsh
 .agents/skills/onboarding/SKILL.md
 .agents/skills/onboarding/examples/reviews.json
