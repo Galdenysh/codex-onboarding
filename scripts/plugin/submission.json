@@ -1,0 +1,33 @@
+{
+  "name": "codex-onboarding",
+  "version": "0.1.3",
+  "description": "Set up standalone automation projects on macOS from a plain-language request.",
+  "author": {
+    "name": "Codex Onboarding"
+  },
+  "skills": "./.agents/skills/",
+  "onboardingSkill": "./.agents/skills/onboarding/SKILL.md",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "Codex Onboarding for macOS",
+    "shortDescription": "Set up local automation",
+    "longDescription": "Describe a repeatable task in Codex Desktop. The plugin helps you choose a folder, create and check a standalone macOS project, and open it in Codex. It saves a local recovery point after successful checks. Projects use local files and tools available on your Mac. Access to an external service is configured separately. The bundled workflow is written in Russian.",
+    "developerName": "Codex Onboarding",
+    "category": "Productivity",
+    "capabilities": ["Create local projects", "Check repeatable tasks"],
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "publication": {
+        "translations": {
+          "ru": {
+            "subtitle": "Настройка локальных проектов",
+            "description": "Опишите задачу своими словами. Плагин предложит папку, создаст самостоятельный проект на macOS, проверит его и даст ссылку для открытия в Codex. Доступ к внешним сервисам настраивается отдельно."
+          }
+        }
+      }
+    }
+  }
+}

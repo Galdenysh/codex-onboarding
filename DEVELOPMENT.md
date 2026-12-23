@@ -116,3 +116,27 @@ gh release view v0.1.1 --repo Galdenysh/codex-onboarding
 ```zsh
 gh release edit v0.1.1 --prerelease=false --repo Galdenysh/codex-onboarding
 ```
+
+## Пробный плагин для Codex Desktop
+
+Локальный каталог собирается из текущих файлов поставки. В пакет входят те же шесть навыков и их ресурсы. Манифесты плагина и каталога лежат в `scripts/plugin`. Для пилота используется совместимый формат Codex, который сохраняет существующие пути навыков.
+
+```zsh
+pilot_parent=$(mktemp -d /private/tmp/codex-onboarding-pilot.XXXXXXXX)
+zsh -f scripts/build-plugin.zsh "$pilot_parent/marketplace"
+```
+
+Откройте ссылку из вывода в Codex Desktop и установите плагин **«Онбординг для macOS»**. Запустите настройку плагина, если приложение её предложит. Опишите задачу своими словами в локальном чате в режиме «Этот компьютер» вне репозитория разработки. Сверьте результат и повторный запуск. Нажмите выданную агентом ссылку **«Открыть в Codex»** и убедитесь, что она открывает созданную папку проекта.
+
+Папку каталога сохраняйте до окончания проверки. Для обновления пилота соберите его в новой папке и откройте ссылку на новый каталог.
+
+## Пакет для публичного каталога
+
+Соберите отдельный ZIP с навыками и метаданными Desktop only. Версия и карточка плагина заданы в `scripts/plugin/submission.json`.
+
+```zsh
+submission_parent=$(mktemp -d /private/tmp/codex-onboarding-submission.XXXXXXXX)
+zsh -f scripts/build-plugin.zsh --submission "$submission_parent/package"
+```
+
+Загрузите получившийся `codex-onboarding-plugin-v<версия>.zip` в [портал OpenAI Platform](https://platform.openai.com/plugins) под подтверждённым профилем разработчика. После проверки опубликуйте одобренный пакет. Пользовательская приёмка проводится после публикации.

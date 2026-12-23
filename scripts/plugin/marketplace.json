@@ -1,0 +1,20 @@
+{
+  "name": "codex-onboarding-local-v2",
+  "interface": {
+    "displayName": "Локальный пилот онбординга"
+  },
+  "plugins": [
+    {
+      "name": "codex-onboarding-pilot",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex-onboarding-pilot"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
