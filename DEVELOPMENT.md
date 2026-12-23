@@ -77,44 +77,41 @@ zsh -f .agents/skills/project-architect/scripts/resume.zsh --new "$SPEC" "$DEST"
 
 ## Сборка выпуска
 
-Для локальной сборки запустите команду из корня репозитория. `HEAD` означает текущий коммит. Сборщик берёт файлы и список поставки из указанного коммита. Последний аргумент — существующая папка для архива.
+Сохраните изменения в Git. Из корня репозитория запустите сборку с нужным номером версии.
 
 ```zsh
-zsh -f scripts/build-release.zsh HEAD v0.1.1 /private/tmp
+zsh -f scripts/build-release.zsh v0.1.5
 ```
 
-Список файлов поставки задан в [release-files.txt](scripts/release-files.txt). Если в пакет нужен новый файл, добавьте его в список. Результат — `/private/tmp/codex-onboarding-v0.1.1-macos.zip` с рабочими файлами и одним исходным коммитом для восстановления. Сборщик запускает `verify` до упаковки и после распаковки.
+Сборщик берёт файлы из HEAD по [списку поставки](scripts/release-files.txt). В копии манифеста плагина он подставляет версию из команды. В папке dist/v0.1.5/ появятся два файла.
 
-## Сборка и публикация одной командой
+- codex-onboarding-v0.1.5-macos.zip — проект для Codex Desktop с одним коммитом для восстановления.
+- codex-onboarding-plugin-v0.1.5.zip — плагин для каталога.
 
-Сохраните изменения и отправьте выбранный коммит на GitHub. Войдите в GitHub CLI через `gh auth login`, если вход ещё не выполнен. Для публикации выполните из корня репозитория команду ниже с новым номером версии. Она включает сборку ZIP.
+Git игнорирует dist/. Сборщик проверяет инструкции и распакованный проект, сохраняет предыдущие версии и отказывается перезаписывать архивы.
+
+## Публикация на GitHub
+
+Отправьте текущий коммит на GitHub и проверьте вход через gh auth status. Из корня проекта выполните
 
 ```zsh
-zsh -f scripts/publish-release.zsh HEAD v0.1.1 /private/tmp Galdenysh/codex-onboarding
+zsh -f scripts/publish-release.zsh v0.1.5
 ```
 
-Скрипт привяжет тег к выбранному коммиту, загрузит ZIP в черновик и скачает вложение обратно. Если файлы совпадут побайтно, скрипт опубликует пробный выпуск и выведет прямую ссылку на ZIP. Для скачивания из приватного репозитория получателю нужен доступ к нему.
+Команда публикует в Galdenysh/codex-onboarding. Если оба архива отсутствуют, она собирает их автоматически. Готовые архивы проверяются по HEAD. При неполной паре или расхождении публикация останавливается. Скрипт создаёт тег и черновик, скачивает оба вложения и после побайтной сверки открывает пробный выпуск. При сбое проверьте состояние черновика через gh release view. Перед созданием тега скрипт проверяет и готовит обновление каталога. После публикации выпуска он отправляет плагин в ветку marketplace по SSH. Проверьте доступ Git по SSH и вход в GitHub CLI перед запуском.
 
-## Публикация готового ZIP
-
-Если вы уже собрали ZIP локально, используйте тот же коммит, номер версии и папку, что и при сборке.
+Для сборки только проекта в существующей папке и публикации готового ZIP доступны прежние команды. Вместо HEAD можно указать исходный коммит.
 
 ```zsh
-zsh -f scripts/publish-release.zsh --from-zip HEAD v0.1.1 /private/tmp Galdenysh/codex-onboarding
+mkdir -p dist/v0.1.5
+zsh -f scripts/build-release.zsh HEAD v0.1.5 dist/v0.1.5
+zsh -f scripts/publish-release.zsh --from-zip HEAD v0.1.5 dist/v0.1.5 Galdenysh/codex-onboarding
 ```
 
-Если `HEAD` изменился после сборки, укажите исходный коммит вместо `HEAD`. Скрипт проверит рабочие файлы, локальную историю и номер версии в архиве, затем загрузит этот ZIP. Локальный архив сохранится.
-
-Если загрузка или проверка завершилась ошибкой, проверьте состояние выпуска. Скрипт сохраняет локальный ZIP и защищает существующий выпуск и архив от перезаписи.
+После ручной приёмки переведите выпуск в обычный.
 
 ```zsh
-gh release view v0.1.1 --repo Galdenysh/codex-onboarding
-```
-
-После самостоятельной приёмки переведите этот же выпуск в обычный. Вложение останется прежним.
-
-```zsh
-gh release edit v0.1.1 --prerelease=false --repo Galdenysh/codex-onboarding
+gh release edit v0.1.5 --prerelease=false --repo Galdenysh/codex-onboarding
 ```
 
 ## Пробный плагин для Codex Desktop
@@ -122,8 +119,8 @@ gh release edit v0.1.1 --prerelease=false --repo Galdenysh/codex-onboarding
 Локальный каталог собирается из текущих файлов поставки. В пакет входят те же шесть навыков и их ресурсы. Манифесты плагина и каталога лежат в `scripts/plugin`. Для пилота используется совместимый формат Codex, который сохраняет существующие пути навыков.
 
 ```zsh
-pilot_parent=$(mktemp -d /private/tmp/codex-onboarding-pilot.XXXXXXXX)
-zsh -f scripts/build-plugin.zsh "$pilot_parent/marketplace"
+mkdir -p dist
+zsh -f scripts/build-plugin.zsh dist/pilot-v0.1.5
 ```
 
 Откройте ссылку из вывода в Codex Desktop и установите плагин **«Онбординг для macOS»**. Запустите настройку плагина, если приложение её предложит. Опишите задачу своими словами в локальном чате в режиме «Этот компьютер» вне репозитория разработки. Сверьте результат и повторный запуск. Нажмите выданную агентом ссылку **«Открыть в Codex»** и убедитесь, что она открывает созданную папку проекта.
@@ -135,8 +132,8 @@ zsh -f scripts/build-plugin.zsh "$pilot_parent/marketplace"
 Соберите отдельный ZIP с навыками и метаданными Desktop only. Версия и карточка плагина заданы в `scripts/plugin/submission.json`.
 
 ```zsh
-submission_parent=$(mktemp -d /private/tmp/codex-onboarding-submission.XXXXXXXX)
-zsh -f scripts/build-plugin.zsh --submission "$submission_parent/package"
+mkdir -p dist
+zsh -f scripts/build-plugin.zsh --submission dist/submission-v0.1.5
 ```
 
 Загрузите получившийся `codex-onboarding-plugin-v<версия>.zip` в [портал OpenAI Platform](https://platform.openai.com/plugins) под подтверждённым профилем разработчика. После проверки опубликуйте одобренный пакет. Пользовательская приёмка проводится после публикации.
@@ -145,26 +142,12 @@ zsh -f scripts/build-plugin.zsh --submission "$submission_parent/package"
 
 Codex загружает ветку [marketplace](https://github.com/Galdenysh/codex-onboarding/tree/marketplace), читает `.agents/plugins/marketplace.json` и берёт пакет из `plugins/codex-onboarding`. Для первой установки в Codex Desktop откройте **Plugins → Add plugin marketplace**. В **Source** укажите `https://github.com/Galdenysh/codex-onboarding.git`, в **Git ref** — `marketplace`. Поле **Sparse paths** оставьте пустым. Для приватного репозитория Codex должен иметь доступ на чтение. Если HTTPS запрашивает вход, используйте `git@github.com:Galdenysh/codex-onboarding.git` с уже настроенным SSH-ключом GitHub.
 
-Для обновления увеличьте `version` в `scripts/plugin/submission.json`, проверьте и сохраните изменения в `main`. Из корня репозитория соберите пакет и обновите его в отдельной временной копии ветки:
+Короткая команда публикации выпуска обновляет и каталог. Чтобы обновить только каталог или завершить отправку после сбоя, выполните из корня проекта
 
 ```zsh
-marketplace_work=$(mktemp -d /private/tmp/codex-marketplace-update.XXXXXXXX) &&
-  zsh -f scripts/build-plugin.zsh --submission "$marketplace_work/build" &&
-  git clone --single-branch --branch marketplace \
-    git@github.com:Galdenysh/codex-onboarding.git "$marketplace_work/catalog" &&
-  rsync -a --delete "$marketplace_work/build/codex-onboarding/" \
-    "$marketplace_work/catalog/plugins/codex-onboarding/" &&
-  git -C "$marketplace_work/catalog" diff --check &&
-  git -C "$marketplace_work/catalog" status --short
+zsh -f scripts/publish-marketplace.zsh v0.1.5
 ```
 
-Сверьте изменения. Затем в том же терминале сохраните новый пакет и отправьте ветку на GitHub:
+Используйте тот же исходный коммит и готовый архив из dist/v0.1.5/. Скрипт сверяет содержимое архива со сборкой из HEAD и готовит отдельную копию ветки в dist/.tmp/. После завершения или ошибки он удаляет свою временную папку. Совпадающая версия с тем же содержимым пропускается. Для изменённого пакета нужен новый номер версии. Если другой разработчик успел обновить каталог, обычная отправка Git защитит его изменения. Проверьте новую версию и повторите команду.
 
-```zsh
-git -C "$marketplace_work/catalog" add -- plugins/codex-onboarding &&
-  git -C "$marketplace_work/catalog" diff --cached --check &&
-  git -C "$marketplace_work/catalog" commit -m 'Обновить плагин онбординга' &&
-  git -C "$marketplace_work/catalog" push origin marketplace
-```
-
-В Codex Desktop обновите уже подключённый каталог и проверьте номер плагина. Выпуск ZIP в GitHub Releases обновляется отдельной командой.
+В Codex Desktop обновите подключённый каталог и проверьте номер плагина.

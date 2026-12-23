@@ -9,12 +9,21 @@ if [[ ${1:-} == --from-zip ]]; then
   from_zip=true
   shift
 fi
-[[ $# == 4 ]] || fail "Использование: $0 [--from-zip] КОММИТ ВЕРСИЯ ПАПКА_ДЛЯ_ZIP ВЛАДЕЛЕЦ/РЕПОЗИТОРИЙ"
 source_dir=${0:A:h:h}
-commit=$(git -C "$source_dir" rev-parse --verify --end-of-options "$1^{commit}")
-version=$2
-out_dir=${3:A}
-repository=$4
+dist_mode=false
+if [[ $# == 1 ]]; then
+  dist_mode=true
+  repo=$source_dir
+  source "$repo/scripts/release-dist.zsh"
+  prepare_dist "$1"
+  repository=Galdenysh/codex-onboarding
+else
+  [[ $# == 4 ]] || fail "Использование: $0 ВЕРСИЯ или $0 [--from-zip] КОММИТ ВЕРСИЯ ПАПКА ВЛАДЕЛЕЦ/РЕПОЗИТОРИЙ"
+  commit=$(git -C "$source_dir" rev-parse --verify --end-of-options "$1^{commit}")
+  version=$2
+  out_dir=${3:A}
+  repository=$4
+fi
 [[ $repository =~ '^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$' ]] ||
   fail "Укажите GitHub-репозиторий в формате ВЛАДЕЛЕЦ/РЕПОЗИТОРИЙ"
 git check-ref-format "refs/tags/$version" || fail "Недопустимый тег: $version"
@@ -44,10 +53,27 @@ if grep -Fxq -- "$tag_ref" <<< "$matching_refs"; then
 fi
 
 asset=codex-onboarding-$version-macos.zip
-check_dir=$(mktemp -d "$out_dir/.codex-release-check.XXXXXXXX")
-trap 'rm -rf -- "$check_dir"' EXIT
+if [[ $dist_mode == true ]]; then
+  prepare_release_work
+else
+  check_dir=$(mktemp -d "$out_dir/.codex-release-check.XXXXXXXX")
+fi
+trap 'rm -rf -- "$check_dir"' EXIT ZERR
 trap 'exit 1' HUP INT TERM
 mkdir -- "$check_dir/download"
+assets=("./$asset")
+if [[ $dist_mode == true ]]; then
+  mkdir "$check_dir/build"
+  if [[ $from_zip == false && ! -e $out_dir/$asset && ! -e $out_dir/$plugin_asset ]]; then
+    build_dist "$check_dir/build"
+  else
+    build_dist_plugin "$check_dir/build"
+  fi
+  from_zip=true
+  check_plugin_archive
+  prepare_marketplace
+  assets+=("./$plugin_asset")
+fi
 
 if [[ $from_zip == true ]]; then
   [[ -f $out_dir/$asset && ! -L $out_dir/$asset ]] || fail "Не найден готовый ZIP: $out_dir/$asset"
@@ -92,12 +118,18 @@ NOTES
 )
 (
   cd -- "$check_dir"
-  gh release create "$version" "./$asset" --repo "$github_repo" --verify-tag \
+  gh release create "$version" "${assets[@]}" --repo "$github_repo" --verify-tag \
     --draft --prerelease --title "Codex Onboarding $version · пробный выпуск" --notes "$notes"
 )
-if ! gh release download "$version" --repo "$github_repo" --pattern "$asset" --dir "$check_dir/download" ||
-   ! cmp -- "$check_dir/$asset" "$check_dir/download/$asset"; then
-  fail "Проверка вложения не пройдена. Выпуск $version остался черновиком."
-fi
+for attachment in "${assets[@]}"; do
+  if ! gh release download "$version" --repo "$github_repo" --pattern "${attachment:t}" --dir "$check_dir/download" ||
+     ! cmp -- "$check_dir/$attachment" "$check_dir/download/$attachment"; then
+    fail "Проверка вложения $attachment не пройдена. Выпуск $version остался черновиком."
+  fi
+done
 gh release edit "$version" --repo "$github_repo" --draft=false
 print -r -- "Скачать: https://github.com/$repository/releases/download/$version/$asset"
+
+if [[ $dist_mode == true ]]; then
+  push_marketplace
+fi

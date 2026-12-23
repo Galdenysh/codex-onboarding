@@ -4,7 +4,17 @@ setopt pipefail
 
 fail() { print -ru2 -- "$1"; exit 1; }
 
-[[ $# == 3 ]] || fail "Использование: $0 КОММИТ ВЕРСИЯ ПАПКА_ДЛЯ_ZIP"
+repo=${0:A:h:h}
+if [[ $# == 1 ]]; then
+  source "$repo/scripts/release-dist.zsh"
+  prepare_dist "$1"
+  work=$(mktemp -d "$out_dir/.build.XXXXXXXX")
+  trap 'rm -rf -- "$work"' EXIT ZERR
+  trap 'exit 1' HUP INT TERM
+  build_dist "$work"
+  exit 0
+fi
+[[ $# == 3 ]] || fail "Использование: $0 ВЕРСИЯ или $0 КОММИТ ВЕРСИЯ ПАПКА_ДЛЯ_ZIP"
 version=$2
 [[ $version =~ '^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$' ]] ||
   fail "Укажите версию в формате v0.1.0 или v0.1.0-rc.1"
@@ -13,7 +23,6 @@ out_dir=${3:A}
 archive=$out_dir/codex-onboarding-$version-macos.zip
 [[ ! -e $archive && ! -L $archive ]] || fail "Архив уже существует: $archive"
 
-repo=${0:A:h:h}
 commit=$(git -C "$repo" rev-parse --verify --end-of-options "$1^{commit}")
 manifest=$(git -C "$repo" show "${commit}:scripts/release-files.txt")
 [[ -n $manifest ]] || fail "Список поставки пуст"
@@ -27,7 +36,7 @@ for file in "$files[@]"; do
 done
 
 work=$(mktemp -d "$out_dir/.codex-release.XXXXXXXX")
-trap 'rm -rf -- "$work"' EXIT
+trap 'rm -rf -- "$work"' EXIT ZERR
 trap 'exit 1' HUP INT TERM
 package=$work/codex-onboarding
 mkdir -- "$package"
