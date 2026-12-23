@@ -140,3 +140,31 @@ zsh -f scripts/build-plugin.zsh --submission "$submission_parent/package"
 ```
 
 Загрузите получившийся `codex-onboarding-plugin-v<версия>.zip` в [портал OpenAI Platform](https://platform.openai.com/plugins) под подтверждённым профилем разработчика. После проверки опубликуйте одобренный пакет. Пользовательская приёмка проводится после публикации.
+
+## Каталог плагина на GitHub
+
+Codex загружает ветку [marketplace](https://github.com/Galdenysh/codex-onboarding/tree/marketplace), читает `.agents/plugins/marketplace.json` и берёт пакет из `plugins/codex-onboarding`. Для первой установки в Codex Desktop откройте **Plugins → Add plugin marketplace**. В **Source** укажите `https://github.com/Galdenysh/codex-onboarding.git`, в **Git ref** — `marketplace`. Поле **Sparse paths** оставьте пустым. Для приватного репозитория Codex должен иметь доступ на чтение. Если HTTPS запрашивает вход, используйте `git@github.com:Galdenysh/codex-onboarding.git` с уже настроенным SSH-ключом GitHub.
+
+Для обновления увеличьте `version` в `scripts/plugin/submission.json`, проверьте и сохраните изменения в `main`. Из корня репозитория соберите пакет и обновите его в отдельной временной копии ветки:
+
+```zsh
+marketplace_work=$(mktemp -d /private/tmp/codex-marketplace-update.XXXXXXXX) &&
+  zsh -f scripts/build-plugin.zsh --submission "$marketplace_work/build" &&
+  git clone --single-branch --branch marketplace \
+    git@github.com:Galdenysh/codex-onboarding.git "$marketplace_work/catalog" &&
+  rsync -a --delete "$marketplace_work/build/codex-onboarding/" \
+    "$marketplace_work/catalog/plugins/codex-onboarding/" &&
+  git -C "$marketplace_work/catalog" diff --check &&
+  git -C "$marketplace_work/catalog" status --short
+```
+
+Сверьте изменения. Затем в том же терминале сохраните новый пакет и отправьте ветку на GitHub:
+
+```zsh
+git -C "$marketplace_work/catalog" add -- plugins/codex-onboarding &&
+  git -C "$marketplace_work/catalog" diff --cached --check &&
+  git -C "$marketplace_work/catalog" commit -m 'Обновить плагин онбординга' &&
+  git -C "$marketplace_work/catalog" push origin marketplace
+```
+
+В Codex Desktop обновите уже подключённый каталог и проверьте номер плагина. Выпуск ZIP в GitHub Releases обновляется отдельной командой.
