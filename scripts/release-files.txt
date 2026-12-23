@@ -28,6 +28,7 @@
 .agents/skills/project-architect/assets/doctor/references/googleSheets.md
 .agents/skills/project-architect/assets/doctor/references/mcp.md
 .agents/skills/project-architect/assets/doctor/references/python.md
+.agents/skills/project-architect/assets/doctor/scripts/access.zsh
 .agents/skills/project-architect/assets/doctor/scripts/check.zsh
 .agents/skills/project-architect/examples/location.md
 .agents/skills/project-architect/references/resume.md
