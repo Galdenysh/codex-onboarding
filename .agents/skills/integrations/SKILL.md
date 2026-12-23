@@ -54,4 +54,4 @@ zsh -f .agents/skills/project-architect/scripts/audit.zsh --connections "$CONNEC
 zsh -f .agents/skills/integrations/scripts/report-status.zsh confirmed unchecked unchecked unchecked
 ```
 
-Перенеси строки в STATUS.md вместе с кратким описанием выполненной проверки и её датой. [Тесты статусов](tests/status.zsh) используют условные результаты проверок.
+Перенеси строки в STATUS.md вместе с кратким описанием выполненной проверки и её датой.

@@ -16,9 +16,3 @@ zsh -f .agents/skills/environment/scripts/check.zsh
 ```
 
 При других ошибках примени [doctor](../doctor/SKILL.md). Зависимости дочернего проекта проверяются отдельно. См. [команды](references/commands.md) и [пример повторного запуска](examples/retry.md).
-
-[Изолированные тесты](tests/run.zsh) запускаются из корня онбордера.
-
-```zsh
-zsh -f .agents/skills/environment/tests/run.zsh
-```
