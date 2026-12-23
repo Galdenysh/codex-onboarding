@@ -27,7 +27,8 @@ export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.invalid
 finish() { zsh -f scripts/finish.zsh "$p" - --local output; }
 if finish <<< 'итоги запуска, повторения и сверки'; then exit 1; fi
-finish <<< 'Сохранена правка в копии после повторного запуска.'
+finish <<< 'CHECK example-task | повтор | edit | edit
+Сохранена правка в копии после повторного запуска.'
 v=$(git -C "$p" rev-parse HEAD^)
 [[ $(git -C "$p" rev-parse "refs/tags/verified/$v") == "$v" ]]
 [[ -z $(git -C "$p" ls-tree -r "$v" -- output) ]]

@@ -95,6 +95,8 @@ sed -i '' 's/true/false/' "$root/mcp-plan.toml"
   finish_mcp() { zsh -f ../onboarding/scripts/finish.zsh "$root" "$tmp/checks.md" --skills-only output report.tsv Результаты; }
   echo 'MCP googleSheets confirmed confirmed confirmed unchecked' > "$tmp/checks.md"
   if finish_mcp; then exit 1; fi
+  grep -q unchecked "$root/STATUS.md"
+  git -C "$root" add -- STATUS.md
   echo 'MCP googleSheets confirmed confirmed confirmed confirmed' > "$tmp/checks.md"
   finish_mcp
 )

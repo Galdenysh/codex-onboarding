@@ -1,12 +1,25 @@
 #!/bin/zsh -f
 set -eu
 here=${0:A:h}
+original=("$@")
+temp=''
+TRAPEXIT() {
+  local result=$?
+  (( ZSH_SUBSHELL == 0 )) || return 0
+  if [[ -n $temp ]]; then unlink "$temp"; fi
+  if (( result )); then
+    printf 'FINISH_FAILED %s — сверьте причину выше и состояние проекта. Повтор после исправления: zsh -f %q' "${original[1]:-проект}" "$here/finish.zsh" >&2
+    printf ' %q' "${original[@]}" >&2
+    if [[ ${original[2]:-} == - ]]; then printf ' < "$CHECKS"' >&2; fi
+    print -u2
+  fi
+}
 fail() { print -ru2 -- "$1"; exit 1; }
 (( $# >= 2 )) && [[ $1 == /* && -d $1 ]] || fail 'Нужны проект, файл проверок и пути результатов.'
 root=${1:A}
 if [[ $2 == - ]]; then
   checks=$(mktemp)
-  trap 'unlink "$checks"' EXIT
+  temp=$checks
   cat > "$checks"
 else
   checks=${2:A}
@@ -29,15 +42,28 @@ else
   (( ${#entries} )) || fail 'Укажите --entry относительный-путь для обработчика или --skills-only для проекта без отдельного кода.'
 fi
 [[ $checks != "$root"/* && -f $checks && -s $checks ]] || fail 'Укажите файл проверок вне проекта.'
+zsh -f "$here/../../project-architect/scripts/audit.zsh" "$root"
 zsh -f "$here/../../version-control/scripts/prepare-repository.zsh" "$root"
 cd "$root"
+if (( local_mode )); then
+  [[ -z $(git ls-files --stage) && -z $(git for-each-ref --count=1) ]] || fail 'Есть локальная история или индекс. Сверьте изменения и используйте --entry run.zsh.'
+fi
+if zsh -f "$here/evidence.zsh" "$root" "$checks"; then
+  :
+else
+  rc=$?
+  (( rc == 3 )) || exit "$rc"
+  [[ -f $root/STATUS.md && ! -L $root/STATUS.md ]] || exit 1
+  note=$(printf 'Приёмка не завершена. Рабочая версия не подтверждена.\n%s' "$(<"$checks")")
+  if [[ $(<"$root/STATUS.md") != *"$note" ]]; then
+    printf "\n## Частичная проверка от %s\n\n%s\n" "$(date +%F)" "$note" >> "$root/STATUS.md"
+  fi
+  exit 3
+fi
 arch=$here/../../project-architect/scripts
 required=$(zsh -f "$arch/audit.zsh" --required "$root/spec.json")
 if (( local_mode )); then
-  [[ -z $(git ls-files --stage) && -z $(git for-each-ref --count=1) ]] || fail 'Есть локальная история или индекс. Сверьте изменения и используйте --entry run.zsh.'
   [[ -s run.zsh && ! -L run.zsh && -d output && ! -L output && ${1:-} == output ]] || fail 'Проверьте run.zsh и папку output.'
-  [[ $(<"$checks") != 'итоги запуска, повторения и сверки' ]] || fail 'Запишите фактические результаты проверок.'
-  zsh -f "$arch/audit.zsh" "$root"
   allowed=("${(@f)required}" run.zsh)
   pending=$(git ls-files --others --exclude-standard)
   for rel in "${(@f)pending}"; do
@@ -65,19 +91,6 @@ for rel in "${files[@]}"; do
   git --literal-pathspecs ls-files --error-unmatch -- "$rel" >/dev/null ||
     fail "Обязательный файл отсутствует в индексе: $rel"
 done
-if [[ -f mcp-plan.toml ]]; then
-  zsh -f "$arch/audit.zsh" "$root"
-  while IFS= read -r line; do
-    [[ $line == '[mcp_servers.'*']' ]] || continue
-    id=${line#*.}
-    id=${id%\]}
-    awk -v id="$id" '$1=="MCP" && $2==id {
-      count++
-      if (NF==6 && $3=="confirmed" && $4=="confirmed" &&
-          ($5=="confirmed" || $5=="not-required") && $6=="confirmed") ok=1
-    } END {exit !(count==1 && ok)}' "$checks" || fail "Не подтверждены все этапы MCP для $id."
-  done < mcp-plan.toml
-fi
 git diff --cached --check
 git var GIT_AUTHOR_IDENT >/dev/null
 git var GIT_COMMITTER_IDENT >/dev/null

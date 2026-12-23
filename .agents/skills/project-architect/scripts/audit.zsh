@@ -5,6 +5,17 @@ registry=$here/../../integrations/assets/registry.json
 source "$here/../assets/doctor/scripts/access.zsh"
 root=''
 connections=""
+retry=("$@")
+location=${1:-spec.json}
+TRAPEXIT() {
+  local result=$?
+  (( ZSH_SUBSHELL == 0 )) || return 0
+  if (( result )); then
+    printf 'AUDIT_FAILED %s — исправьте причину выше и повторите: zsh -f %q' "$location" "$here/audit.zsh" >&2
+    printf ' %q' "${retry[@]}" >&2
+    print -u2
+  fi
+}
 if [[ $# == 3 && $1 == --connections ]]; then
   connections=${2:a}
   shift 2
@@ -52,6 +63,7 @@ if [[ -n $root && ${#blocked} -gt 0 ]]; then
 fi
 for ((i=0; i<count; i++)); do
   key=skills.$i
+  location="$spec $key"
   props=$(required "$spec" "$key" dictionary)
   for prop in "${(@f)props}"; do
     case $prop in
@@ -68,8 +80,13 @@ for ((i=0; i<count; i++)); do
   required "$spec" "$key.steps" string >/dev/null
   # Старые навыки с одним steps создаёт агент. Новый набор полей неделим.
   if [[ $'\n'$props$'\n' == *$'\n'(input|output|check|rerun)$'\n'* ]]; then
-    for part in input output check rerun; do
-      required "$spec" "$key.$part" string >/dev/null
+    for part in input steps output check rerun; do
+      value=$(required "$spec" "$key.$part" string)
+      if [[ -n $root ]]; then
+        doc=$root/.agents/skills/$name/SKILL.md
+        ensure_file "$doc"
+        [[ $(<"$doc") == *"$value"* ]] || fail "SPEC_DRIFT $doc — сверьте $key.$part с ТЗ, сохранив правки пользователя."
+      fi
     done
   fi
   typeset -A deps
@@ -145,7 +162,10 @@ for entry in "$skills"/*(ND); do
   [[ -d $entry && ! -L $entry && $name =~ "^[a-z][a-z0-9-]{0,62}$" && -n ${names[$name]-} ]] ||
     fail "Лишний файл или каталог среди навыков: ${entry#$root/}"
 done
+location=$root/AGENTS.md
+edges=$(zsh -f "$here/validate-links.zsh" "$root" --edges)
 for name in ${(k)names}; do
+  location=$skills/$name/SKILL.md
   doc=$skills/$name/SKILL.md
   ensure_file "$doc"
   /usr/bin/awk -v name="$name" '
@@ -165,7 +185,8 @@ for name in ${(k)names}; do
     body && NF {content=1}
     END {if (!(names==1 && descriptions==1 && ok && desc && content)) exit 1}
   ' "$doc" || fail "Проверьте заголовок и инструкции $doc"
-  grep -Fq "(.agents/skills/$name/SKILL.md)" "$root/AGENTS.md" || fail "Нет ссылки на $name"
+  grep -Fxq $'AGENTS.md\t'".agents/skills/$name/SKILL.md" <<< "$edges" ||
+    fail "UNREACHABLE $root/AGENTS.md — добавьте ссылку на $name"
 done
 doctor=$skills/doctor
 if [[ -e $doctor/agents/openai.yaml ]]; then
@@ -189,7 +210,18 @@ if (( ${#servers} )); then
 elif [[ -s $plan ]]; then
   fail "Лишний план MCP"
 fi
-zsh -f "$here/validate-links.zsh" "$root"
+location=$root
+ensure_file "$root/.gitignore"
+[[ $(<"$root/acceptance.md") == *"$(required "$spec" test string)"* ]] ||
+  fail "SPEC_DRIFT acceptance.md — сверьте критерий test с ТЗ."
+for file in "$root"/{AGENTS.md,spec.json,acceptance.md} "$root"/*.(zsh|sh|py|js|ts)(N.) "$skills"/**/*(ND.); do
+  if grep -IFq -e "$here:h:h:h:h/" -e '/.codex/plugins/cache/' -e '/.agents/skills/onboarding/' "$file"; then
+    fail "EXTERNAL_PATH $file — перенесите зависимость в проект и используйте относительный путь."
+  fi
+done
+for file in "$skills"/**/*(ND@); do
+  [[ -e $file && ${file:A} == "$root"/* ]] || fail "EXTERNAL_PATH $file — исправьте ссылку."
+done
 if [[ -n $connections ]]; then
   total=$(required "$connections" connections array)
   typeset -A seen urls
