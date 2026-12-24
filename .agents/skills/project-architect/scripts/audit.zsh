@@ -43,7 +43,7 @@ keys=$({ printf '{"spec":'; cat "$spec"; printf '\n}'; } |
   fail "spec.json: ожидается объект JSON"
 for prop in "${(@f)keys}"; do
   case $prop in
-    goal|test|integrations|python|skills|template_version|'') ;;
+    goal|dependencies|test|integrations|python|skills|template_version|'') ;;
     *) fail "spec.json: неизвестное поле $prop" ;;
   esac
 done
@@ -53,6 +53,11 @@ fi
 required "$spec" goal string >/dev/null
 required "$spec" test string >/dev/null
 python=$(required "$spec" python bool)
+dependency_count=0
+dependency_check=$here/../assets/doctor/scripts/dependencies.zsh
+if /usr/bin/plutil -type dependencies "$spec" >/dev/null 2>&1; then
+  dependency_count=$(zsh -f "$dependency_check" --count "$spec") || fail 'Проверьте dependencies.system'
+fi
 count=$(required "$spec" skills array)
 (( count > 0 )) || fail "skills: нужен хотя бы один навык"
 # Validate decisions before checking files, including on the final delivery path.
@@ -144,6 +149,7 @@ if [[ $1 == --required ]]; then
   d=.agents/skills/doctor
   required_paths+=("$d/SKILL.md" "$d/scripts/check.zsh" "$d/references/files.md" "$d/examples/retry.md")
   if (( ${total:-0} )); then required_paths+=("$d/scripts/access.zsh"); fi
+  if (( dependency_count )); then required_paths+=("$d/scripts/dependencies.zsh"); fi
   if [[ $python == true ]]; then required_paths+=("$d/references/python.md"); fi
   if (( ${#servers} )); then required_paths+=("$d/references/mcp.md" mcp-plan.toml); fi
   if [[ -n ${servers[googleSheets]-} ]]; then required_paths+=("$d/references/googleSheets.md"); fi
@@ -189,6 +195,10 @@ for name in ${(k)names}; do
     fail "UNREACHABLE $root/AGENTS.md — добавьте ссылку на $name"
 done
 doctor=$skills/doctor
+if (( dependency_count )); then
+  ensure_file "$doctor/scripts/dependencies.zsh"
+  zsh -f "$dependency_check" --check "$spec" || fail 'Проверьте необходимые программы проекта'
+fi
 if [[ -e $doctor/agents/openai.yaml ]]; then
   ensure_file "$doctor/agents/openai.yaml"
   /usr/bin/plutil -lint "$doctor/agents/openai.yaml" >/dev/null || fail "Ожидается JSON для метаданных doctor"

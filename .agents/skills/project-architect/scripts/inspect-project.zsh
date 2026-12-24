@@ -110,5 +110,11 @@ if [[ -n $waiting ]] || (( ${#missing} )); then
   printf '%s\n' "${missing[@]}"
   exit 0
 fi
+if /usr/bin/plutil -type dependencies.system.0 "$spec" >/dev/null 2>&1 &&
+   ! zsh -f "$here/../assets/doctor/scripts/dependencies.zsh" --check "$spec"; then
+  print -ru2 'Проверьте программы по environment. Файлы проекта сохранены.'
+  print partial
+  exit 0
+fi
 zsh -f "$here/audit.zsh" "$dest" >/dev/null || stop "review: расхождение при аудите"
 print structured

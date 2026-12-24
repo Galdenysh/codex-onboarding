@@ -53,7 +53,7 @@ zsh -f .agents/skills/project-architect/scripts/verify.zsh .
 zsh -f .agents/skills/project-architect/scripts/inspect-project.zsh "$DEST"
 ```
 
-[Инспектор](.agents/skills/project-architect/scripts/inspect-project.zsh) ничего не записывает. Первая строка стандартного вывода при успехе содержит missing, empty, partial или structured. Для partial далее идут отсутствующие файлы. Подсказки и причины остановки выводятся отдельно. Код 2 требует проверки человеком или агентом до записи. Подробности в [таблице состояний](.agents/skills/project-architect/references/resume.md).
+[Инспектор](.agents/skills/project-architect/scripts/inspect-project.zsh) ничего не записывает. Первая строка стандартного вывода при успехе содержит missing, empty, partial или structured. Для partial далее идут отсутствующие файлы. Если не хватает только программы из dependencies.system, список файлов пуст, а диагностика DEPENDENCY_MISSING указывает формулу и команду. Аудит проверяет доступность команды без её запуска. Работоспособность проверяется отдельно на данных проекта. Подсказки и причины остановки выводятся отдельно. Код 2 требует проверки человеком или агентом до записи. Подробности в [таблице состояний](.agents/skills/project-architect/references/resume.md).
 
 Без истории Git инспектор не определяет, кто изменил файл. Существующие файлы сохраняются. Проверка структуры не подтверждает наличие всей бизнес-логики или работоспособность зависимостей.
 

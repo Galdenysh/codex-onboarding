@@ -2,11 +2,13 @@ typeset -A task_keys
 task_index=0
 links=''
 checks=''
+dependency_check=false
 access_check=false
 python_check=false
 for rel in "${(@f)required}"; do
   case $rel in
     .agents/skills/doctor/references/files.md|.agents/skills/doctor/SKILL.md) ;;
+    .agents/skills/doctor/scripts/dependencies.zsh) dependency_check=true ;;
     .agents/skills/doctor/scripts/access.zsh)
       access_check=true ;;
     .agents/skills/doctor/references/*.md)
@@ -25,6 +27,8 @@ render() {
       while IFS= read -r line; do
         if [[ $line == '$goal' ]]; then
           /usr/bin/plutil -extract goal raw "$spec" || return 1
+        elif [[ $line == '$dependencies '* ]]; then
+          if $dependency_check; then print -r -- "${line#* }"; fi
         elif [[ $line == '$access '* ]]; then
           if $access_check; then print -r -- "${line#* }"; fi
         elif [[ $line == '$python '* ]]; then
@@ -38,7 +42,9 @@ render() {
     .gitignore) printf '%s\n' '.env*' '.venv/' '.codex/' 'output/' '__pycache__/' ;;
     .agents/skills/doctor/SKILL.md)
       while IFS= read -r line; do
-        if [[ $line == '$access '* ]]; then
+        if [[ $line == '$dependencies '* ]]; then
+          if $dependency_check; then print -r -- "${line#* }"; fi
+        elif [[ $line == '$access '* ]]; then
           if $access_check; then print -r -- "${line#* }"; fi
         elif [[ $line == '$checks' ]]; then print -r -- "${checks% }"; else print -r -- "$line"; fi
       done < "$assets/doctor/SKILL.md.in" ;;

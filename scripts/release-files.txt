@@ -7,6 +7,7 @@
 .agents/skills/environment/references/commands.md
 .agents/skills/environment/scripts/check.zsh
 .agents/skills/environment/scripts/install.zsh
+.agents/skills/environment/scripts/system.zsh
 .agents/skills/integrations/SKILL.md
 .agents/skills/integrations/assets/connections-example.json
 .agents/skills/integrations/assets/registry.json
@@ -31,6 +32,7 @@
 .agents/skills/project-architect/assets/doctor/references/python.md
 .agents/skills/project-architect/assets/doctor/scripts/access.zsh
 .agents/skills/project-architect/assets/doctor/scripts/check.zsh
+.agents/skills/project-architect/assets/doctor/scripts/dependencies.zsh
 .agents/skills/project-architect/assets/task.md.in
 .agents/skills/project-architect/examples/location.md
 .agents/skills/project-architect/examples/tasks.md
